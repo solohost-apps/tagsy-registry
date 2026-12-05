@@ -47,6 +47,10 @@ fixed_values:
     value: "https://github.com/solohost-apps/tagsy-registry.git"
     # Public repo holding this package and the skills/ folders (tagsy and
     # tagsy-chain). The gateway clones it at startup and installs the skills.
+  - name: TAGSY_PI_TOKEN
+    value: ""
+    # Optional Pi access token for handoff auth. Left empty by default; a
+    # per-user token is better stored inside the skill via `set-token`.
 
 fields:
   - name: OPENCLAW_GATEWAY_TOKEN
