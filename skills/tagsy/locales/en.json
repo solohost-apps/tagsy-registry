@@ -1,0 +1,21 @@
+{
+  "verified": "Verified against the Pi ledger.",
+  "verified_sale": "This sale was verified against the Pi ledger.",
+  "sale_on_chain": "The recorded sale matches the Pi ledger.",
+  "sale_archived": "This sale is older than the RPC retention window. It was matched against Tagsy's archive of the event, not live chain data.",
+  "sale_mismatch": "Tagsy's record and the Pi ledger disagree on this sale. The differing fields are listed above.",
+  "sale_not_found": "This sale is not on the Pi RPC and not in Tagsy's archive.",
+  "settled_on_previous_version": "This sale settled on a previous contract version. It stays verifiable, but new sales settle on the current contract.",
+  "not_on_rpc": "This was not found on the Pi RPC. It may be older than the RPC retention window, which does not mean it is not real. Tagsy's own record is the source for older data.",
+  "stage_seedling": "Seedling stage: the resource is just starting.",
+  "stage_sapling": "Sapling stage: the resource is growing.",
+  "stage_young_tree": "Young tree stage: the resource is well established.",
+  "stage_mature_tree": "Mature tree stage: the resource has reached maturity.",
+  "growing": "This resource is still growing toward maturity.",
+  "matured": "This resource has matured.",
+  "testnet": "This data comes from Tagsy testnet.",
+  "weight_pending": "This sale's pool weight is pending until the buyer confirms it arrived. Only the buyer can confirm, within 30 days of the sale.",
+  "handoff_scan": "Scan this with your phone and sign in to Tagsy in Pi Browser before {time}. It opens straight on the right screen, already filled in where applicable. Nothing is charged until you tap Pay.",
+  "handoff_expired_hint": "That handoff expired or was already used. I can create a fresh one right now; just ask.",
+  "buyer_verified": "Buyer-verified and economically secured: buyers confirm what arrived, and every single-actor route to fake weight loses money on the contracts."
+}

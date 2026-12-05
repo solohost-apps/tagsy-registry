@@ -1,0 +1,279 @@
+# Tagsy Registry install form. Writes only .env; docker-compose.yml turns these
+# into the container's config (provider keys, model choice, Telegram, web
+# search, and the Tagsy skill settings) at start.
+title: Tagsy Registry
+eyebrow: SoloHost App
+description: |
+  Tagsy Registry is the agent for Tagsy, the provenance and settlement protocol
+  for Pi marketplaces. It answers from the Pi ledger and gets people onboard
+  without forms: just talk, scan one QR code, and finish in Tagsy with Pi
+  sign-in. No wallet or key access, ever.
+
+  Three doors:
+  - Marketplaces: "I run a Pi app and want to sell producers' goods." Registry
+    prepares your registration; you scan one QR code, sign in with Pi, and pay
+    the registration fee in Tagsy.
+  - Producers: "I make things and want a Producer ID." Registry sets it up,
+    free. Scan, sign in, done.
+  - Buyers: "I bought something. Is it real?" Registry checks the sale on the
+    ledger, and takes you to confirm it arrived and was what was listed.
+
+  It also answers anything public: is this producer real, is this sale real,
+  did buyers actually get it, is this marketplace registered and active, how
+  close is a resource to maturing, what happened this week, and it can check
+  every answer against the contracts themselves (tagsy-chain).
+
+  Pick where its model comes from: a cloud provider with an API key, your own
+  Ollama server on this machine, or any OpenAI-compatible endpoint.
+
+  The access token you set is your login to the Control UI. Your conversations
+  go to whichever model provider you pick, as with any cloud AI service. With
+  Ollama or a custom endpoint they can stay on your own hardware.
+
+  The skills are read-only and need no key or sign-in for public answers. For
+  answers about your own standing, give the assistant your Producer ID
+  (TGP-XXXX-XXXX) once in the chat.
+output_file: .env
+after_save: >
+  Saved. Install or redeploy the package to apply. The first start downloads a
+  small search plugin and the Tagsy skills (this can take a minute or two), so
+  give it a moment. When the app opens, sign in with the Control UI access
+  token you set above. For answers about your own standing, give the assistant
+  your Producer ID (TGP-XXXX-XXXX) once in the chat. If you use Ollama, the
+  model name must match one from "ollama list" on your machine.
+
+fixed_values:
+  - name: TAGSY_SKILL_GIT_URL
+    value: "https://github.com/solohost-apps/solotagsy.git"
+    # Public repo holding this package and the skills/ folders (tagsy and
+    # tagsy-chain). The gateway clones it at startup and installs the skills.
+
+fields:
+  - name: OPENCLAW_GATEWAY_TOKEN
+    label: Control UI access token
+    type: password
+    preserve_if_blank: true
+    required: true
+    help: >
+      This is your login. Choose any value and save it. After install you paste
+      this exact token into the OpenClaw Control UI to sign in.
+    env_comment: Shared secret that gates access to the OpenClaw Control UI.
+
+  - name: MODEL_PROVIDER
+    label: Model provider
+    type: select
+    default: anthropic
+    help: Choose where the assistant gets its model, then fill in the matching fields below.
+    env_comment: The provider the assistant starts on; startup maps it to a supported model.
+    options:
+      - value: anthropic
+        label: Anthropic (Claude)
+      - value: openai
+        label: OpenAI
+      - value: openrouter
+        label: OpenRouter (many models, one key)
+      - value: groq
+        label: Groq (very fast cloud models)
+      - value: ollama
+        label: Ollama on this machine (no key needed)
+      - value: custom
+        label: Custom OpenAI-compatible endpoint
+
+  - name: ANTHROPIC_API_KEY
+    label: Anthropic API key
+    type: password
+    preserve_if_blank: true
+    required: false
+    help: From console.anthropic.com. Must be valid and funded.
+    env_comment: API key used when the provider is Anthropic.
+    visible_if:
+      field: MODEL_PROVIDER
+      in: [anthropic]
+
+  - name: OPENAI_API_KEY
+    label: OpenAI API key
+    type: password
+    preserve_if_blank: true
+    required: false
+    help: From platform.openai.com. Must be valid and funded.
+    env_comment: API key used when the provider is OpenAI.
+    visible_if:
+      field: MODEL_PROVIDER
+      in: [openai]
+
+  - name: OPENROUTER_API_KEY
+    label: OpenRouter API key
+    type: password
+    preserve_if_blank: true
+    required: false
+    help: From openrouter.ai/keys. One key reaches models from many companies.
+    env_comment: API key used when the provider is OpenRouter.
+    visible_if:
+      field: MODEL_PROVIDER
+      in: [openrouter]
+
+  - name: OPENROUTER_MODEL
+    label: OpenRouter model id
+    type: text
+    required: false
+    help: >
+      Optional. Leave blank for auto routing, or pin a model id such as
+      google/gemini-2.5-flash or meta-llama/llama-3.3-70b-instruct for
+      consistent answers.
+    env_comment: OpenRouter model id the assistant starts on; blank means auto.
+    visible_if:
+      field: MODEL_PROVIDER
+      in: [openrouter]
+
+  - name: GROQ_API_KEY
+    label: Groq API key
+    type: password
+    preserve_if_blank: true
+    required: false
+    help: From console.groq.com/keys. Groq serves open-weight models very fast.
+    env_comment: API key used when the provider is Groq.
+    visible_if:
+      field: MODEL_PROVIDER
+      in: [groq]
+
+  - name: GROQ_MODEL
+    label: Groq model id
+    type: text
+    required: false
+    default: "openai/gpt-oss-120b"
+    help: >
+      Optional. The Groq model the assistant starts on. Leave the default
+      unless you want a different Groq model such as openai/gpt-oss-20b.
+    env_comment: Groq model id the assistant starts on.
+    visible_if:
+      field: MODEL_PROVIDER
+      in: [groq]
+
+  - name: OLLAMA_MODEL
+    label: Ollama model name
+    type: text
+    required: false
+    default: "llama3.2:3b"
+    help: >
+      Must match a model you already pulled, from "ollama list" on your
+      machine. The assistant reaches Ollama on this computer automatically.
+    env_comment: Ollama model the assistant starts on.
+    visible_if:
+      field: MODEL_PROVIDER
+      in: [ollama]
+
+  - name: CUSTOM_BASE_URL
+    label: Endpoint base URL
+    type: text
+    required: false
+    help: The OpenAI-compatible base URL, for example http://host.docker.internal:1234/v1 for LM Studio.
+    env_comment: Base URL for the custom OpenAI-compatible provider.
+    visible_if:
+      field: MODEL_PROVIDER
+      in: [custom]
+
+  - name: CUSTOM_MODEL
+    label: Model name
+    type: text
+    required: false
+    help: The model id the endpoint serves, exactly as the endpoint lists it.
+    env_comment: Model id used on the custom endpoint.
+    visible_if:
+      field: MODEL_PROVIDER
+      in: [custom]
+
+  - name: CUSTOM_API_KEY
+    label: Endpoint API key
+    type: password
+    preserve_if_blank: true
+    required: false
+    help: Only if the endpoint requires one. Leave blank for local servers like Ollama or LM Studio.
+    env_comment: Optional API key for the custom endpoint.
+    visible_if:
+      field: MODEL_PROVIDER
+      in: [custom]
+
+  - name: TELEGRAM_BOT_TOKEN
+    label: Telegram bot token
+    type: password
+    preserve_if_blank: true
+    required: false
+    help: >
+      Optional. Create a bot with @BotFather in Telegram and paste its token to
+      chat with the assistant from Telegram. Leave blank to skip Telegram.
+    env_comment: Bot token that enables the Telegram channel when set.
+
+  - name: TELEGRAM_USER_ID
+    label: Your Telegram user ID
+    type: text
+    required: false
+    help: >
+      Optional but recommended. Your numeric Telegram ID, from @userinfobot in
+      Telegram. With it, only you can message the bot. Without it, the first
+      person to message the bot approves pairing in the Control UI.
+    env_comment: Numeric Telegram user ID allowlisted for direct messages.
+
+  - name: TAGSY_API_BASE
+    label: Tagsy API base URL
+    type: text
+    required: false
+    default: "https://app.tagsy.org/api"
+    help: >
+      The Tagsy API the assistant answers from. The default
+      (https://app.tagsy.org/api) currently serves Tagsy testnet. Set a
+      different URL only if Tagsy gives you one.
+    env_comment: Base URL for the Tagsy public API used by the tagsy skill.
+
+  - name: TAGSY_DEFAULT_LANG
+    label: Default answer language
+    type: text
+    required: false
+    default: "en"
+    help: >
+      Language code for Tagsy answers, for example en, hi, or tl. Users can
+      switch language in the chat at any time.
+    env_comment: Default locale for tagsy skill answer templates.
+
+  - name: TAGSY_SKILL_REF
+    label: Tagsy skill version (git ref)
+    type: text
+    required: false
+    default: "v1.0.0"
+    help: >
+      Advanced. Pin the Tagsy skill to a git tag or commit of the skill repo,
+      for example v1.0.0. Leave empty to always install the latest version.
+      Pinning stops skill updates from reaching installed apps without a
+      reinstall.
+    env_comment: Optional git ref (tag or commit) checked out after cloning the skill repo.
+
+  - name: TAGSY_APP_URL
+    label: Tagsy app URL (QR target)
+    type: text
+    required: false
+    default: "https://tagsy4986.pinet.com"
+    help: >
+      The Tagsy app front page the QR code opens during onboarding. This is
+      the testnet Pi Browser URL; Tagsy will share the mainnet one later.
+    env_comment: URL encoded in the QR code shown for Tagsy handoff onboarding.
+
+  - name: TAGSY_AGENT_KEY
+    label: Tagsy agent key (advanced)
+    type: password
+    preserve_if_blank: true
+    required: false
+    help: >
+      Advanced. The agent key Tagsy sends privately for QR handoff onboarding.
+      Leave blank to use each person's own Pi sign-in token instead (preferred,
+      no shared secret). Never commit this value anywhere public.
+    env_comment: Optional agent key for Tagsy handoff creation (X-Agent-Key).
+
+  - name: AGENT_SKILLS_ALLOWLIST
+    label: Enabled skill allowlist
+    type: text
+    required: false
+    default: "tagsy,tagsy-chain"
+    help: >
+      Advanced. Comma-separated skill names the assistant may use, for example
+      tagsy,tagsy-chain. Set to all to enable every installed skill. Only
+      change this if you know which skills are installed.
+    env_comment: Comma-separated allowlist of skill names visible to the agent.

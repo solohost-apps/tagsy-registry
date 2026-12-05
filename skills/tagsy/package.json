@@ -1,0 +1,8 @@
+{
+  "name": "tagsy-skill",
+  "private": true,
+  "description": "Tagsy skill for OpenClaw: public API answers plus QR handoff onboarding.",
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "tagsy-chain-skill",
+  "private": true,
+  "description": "Tagsy chain skill: read the Tagsy contracts directly over public Soroban RPC to audit API answers.",
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.0.0"
+  }
+}

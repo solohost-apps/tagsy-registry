@@ -1,0 +1,457 @@
+# SoloTagsy: a Tagsy assistant for SoloHost / Pi Desktop.
+# Based on the proven SoloClaw package (ref/soloclaw). Same OpenClaw image and
+# nginx proxy pattern, plus a startup step that installs the `tagsy` skill from
+# this repo's skills/ directory so the assistant can answer questions from the
+# public Tagsy API: producer standing, sale verification, resource maturity,
+# and the weekly community report.
+#
+# Two services:
+#   proxy   - nginx sidecar. It is the pi.ui.primary service Pi Desktop embeds.
+#             It normalizes X-Forwarded-* headers so both the direct Pi Desktop
+#             embed and SoloHost's remote proxy (solohost.pinet.com) reach the
+#             gateway with attributable client headers.
+#   gateway - the OpenClaw Gateway. It publishes no port; only the proxy reaches
+#             it, on the compose network. A small background loop inside the same
+#             container auto-approves new browser device pairings.
+#
+# Skill delivery: on start the gateway container installs the `tagsy` skill into
+# the workspace skills directory. It prefers a baked-in copy at
+# /opt/solotagsy-skills (custom image or the dev override mount), otherwise it
+# clones TAGSY_SKILL_GIT_URL and copies skills/tagsy out of the repo. Both paths
+# are idempotent and safe to re-run on every boot.
+#
+# Both services get fixed addresses on a private package subnet so nginx can
+# reach the gateway by literal IP. The subnet (10.240.78.0/24) differs from
+# SoloClaw's so both apps can coexist on one machine.
+services:
+  proxy:
+    image: nginx:1.30.7-alpine3.24-slim
+    restart: unless-stopped
+    labels:
+      pi.ui.primary: "true"                      # the UI service Pi Desktop surfaces + embeds
+    # Writes a minimal nginx config, then serves it. The config forwards
+    # everything to the gateway and always sets X-Forwarded-For: it passes
+    # through a chain the remote proxy already sent, or uses the immediate
+    # peer address for direct Pi Desktop traffic. WebSocket upgrades are
+    # forwarded for the Control UI's live connection.
+    command:
+      - sh
+      - -c
+      - |
+        cat > /etc/nginx/conf.d/default.conf <<'NGINX'
+        map $$http_x_forwarded_for $$oc_xff {
+            default $$http_x_forwarded_for;
+            "" $$remote_addr;
+        }
+        map $$http_x_forwarded_proto $$oc_xfp {
+            default $$http_x_forwarded_proto;
+            "" $$scheme;
+        }
+        map $$http_upgrade $$oc_connection {
+            default upgrade;
+            "" close;
+        }
+        server {
+            listen 80;
+            location / {
+                proxy_pass http://10.240.78.20:18990;
+                proxy_http_version 1.1;
+                proxy_set_header Host $$http_host;
+                proxy_set_header X-Forwarded-For $$oc_xff;
+                proxy_set_header X-Forwarded-Proto $$oc_xfp;
+                proxy_set_header X-Forwarded-Host $$http_host;
+                proxy_set_header Upgrade $$http_upgrade;
+                proxy_set_header Connection $$oc_connection;
+                proxy_read_timeout 3600s;
+                proxy_send_timeout 3600s;
+            }
+        }
+        NGINX
+        nginx -g 'daemon off;'
+    ports:
+      - "127.0.0.1:19091:80"                     # loopback HOST:CONTAINER; distinct from SoloClaw's 19090
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/healthz || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      default:
+        ipv4_address: 10.240.78.10
+
+  gateway:
+    image: ghcr.io/openclaw/openclaw:2026.11.5-browser
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
+    depends_on:
+      - proxy
+    # On start: install the DuckDuckGo plugin once, install the tagsy skill,
+    # merge the operator's install-form answers into OpenClaw's config, then
+    # start the Gateway. See the header comment for details.
+    command:
+      - sh
+      - -lc
+      - |
+        mkdir -p /home/node/.openclaw
+        if [ ! -f /home/node/.openclaw/.solohost-duckduckgo ]; then
+          node dist/index.js plugins install duckduckgo </dev/null \
+            && touch /home/node/.openclaw/.solohost-duckduckgo
+        fi
+        # The Groq provider is an official plugin. Install it only when the
+        # operator picked Groq as the model provider.
+        if [ "$${MODEL_PROVIDER:-}" = "groq" ] && [ ! -f /home/node/.openclaw/.solohost-groq ]; then
+          node dist/index.js plugins install @openclaw/groq-provider </dev/null \
+            && touch /home/node/.openclaw/.solohost-groq
+        fi
+        # Install the tagsy and tagsy-chain skills into the workspace skills
+        # directory (highest precedence in OpenClaw's load order). Prefer a
+        # baked-in or mounted copy at /opt/solotagsy-skills; otherwise clone
+        # the public repo named by TAGSY_SKILL_GIT_URL and copy skills/ out.
+        # Both paths are idempotent and safe to re-run on every boot.
+        SKILLS_DST=/home/node/.openclaw/workspace/skills
+        mkdir -p "$$SKILLS_DST"
+        SKILLS_SRC=""
+        if [ -f /opt/solotagsy-skills/tagsy/SKILL.md ]; then
+          SKILLS_SRC=/opt/solotagsy-skills
+          echo "skills install source: /opt/solotagsy-skills"
+        elif [ -n "$${TAGSY_SKILL_GIT_URL:-}" ]; then
+          rm -rf /tmp/solotagsy-src
+          if git clone --depth 1 "$$TAGSY_SKILL_GIT_URL" /tmp/solotagsy-src 2>/dev/null; then
+            # Optional pin: TAGSY_SKILL_REF holds a tag or commit to check out
+            # so skill updates do not reach installed apps without a reinstall.
+            if [ -n "$${TAGSY_SKILL_REF:-}" ]; then
+              git -C /tmp/solotagsy-src fetch --depth 1 origin "$$TAGSY_SKILL_REF" 2>/dev/null \
+                && git -C /tmp/solotagsy-src checkout -q FETCH_HEAD 2>/dev/null \
+                || echo "tagsy skills: ref $$TAGSY_SKILL_REF not found, using HEAD"
+            fi
+            if [ -f /tmp/solotagsy-src/skills/tagsy/SKILL.md ]; then
+              SKILLS_SRC=/tmp/solotagsy-src/skills
+              echo "skills install source: $$TAGSY_SKILL_GIT_URL"
+            else
+              echo "tagsy skills install skipped: skills/tagsy missing"
+            fi
+          else
+            echo "tagsy skills install skipped: clone failed"
+          fi
+        else
+          echo "tagsy skills install skipped: no source configured"
+        fi
+        if [ -n "$$SKILLS_SRC" ]; then
+          for SKILL_NAME in tagsy tagsy-chain; do
+            if [ -f "$$SKILLS_SRC/$$SKILL_NAME/SKILL.md" ]; then
+              # Keep node_modules across reinstalls: deps are installed once
+              # and only refreshed when package.json changes (hash marker).
+              if [ -d "$$SKILLS_DST/$$SKILL_NAME/node_modules" ]; then
+                find "$$SKILLS_DST/$$SKILL_NAME" -mindepth 1 -maxdepth 1 ! -name node_modules -exec rm -rf {} +
+              else
+                rm -rf "$$SKILLS_DST/$$SKILL_NAME"
+              fi
+              mkdir -p "$$SKILLS_DST/$$SKILL_NAME"
+              cp -r "$$SKILLS_SRC/$$SKILL_NAME/." "$$SKILLS_DST/$$SKILL_NAME/"
+              echo "$$SKILL_NAME skill installed"
+            fi
+          done
+          # Install skill dependencies once (qrcode for tagsy,
+          # @stellar/stellar-sdk for tagsy-chain). node_modules lives on the
+          # state volume, so this only runs on first install or a dep change.
+          if command -v npm >/dev/null 2>&1; then
+            for SKILL_NAME in tagsy tagsy-chain; do
+              SKILL_DIR="$$SKILLS_DST/$$SKILL_NAME"
+              if [ -f "$$SKILL_DIR/package.json" ]; then
+                DEP_HASH=$$(cksum "$$SKILL_DIR/package.json" | awk '{print $$1}')
+                OLD_HASH=$$(cat "$$SKILL_DIR/node_modules/.dep-hash" 2>/dev/null || true)
+                if [ "$$DEP_HASH" != "$$OLD_HASH" ]; then
+                  (cd "$$SKILL_DIR" && npm install --omit=dev --no-audit --no-fund </dev/null) \
+                    && echo "$$DEP_HASH" > "$$SKILL_DIR/node_modules/.dep-hash" \
+                    && echo "$$SKILL_NAME deps installed" \
+                    || echo "$$SKILL_NAME deps install failed (skill still works without them where optional)"
+                fi
+              fi
+            done
+          else
+            echo "npm not found; skill dependencies skipped"
+          fi
+        fi
+        node -e '
+          const fs = require("fs");
+          const dir = "/home/node/.openclaw", file = dir + "/openclaw.json";
+          const marker = dir + "/.solohost-provider";
+          const ddgMarker = dir + "/.solohost-duckduckgo";
+          fs.mkdirSync(dir, { recursive: true });
+          let c = {}, parsed = true;
+          try {
+            c = JSON.parse(fs.readFileSync(file, "utf8"));
+          } catch (e) {
+            // A missing file is fine on a fresh install. An existing file we
+            // cannot parse is left untouched so nothing is lost.
+            parsed = !fs.existsSync(file);
+          }
+          (async () => {
+          if (parsed && c && typeof c === "object" && !Array.isArray(c)) {
+            c.gateway = c.gateway || {};
+            c.gateway.controlUi = c.gateway.controlUi || {};
+            c.gateway.controlUi.dangerouslyAllowHostHeaderOriginFallback = true;
+
+            const provider = (process.env.MODEL_PROVIDER || "").toLowerCase();
+            const ollamaModel = (process.env.OLLAMA_MODEL || "").trim();
+            const customBase = (process.env.CUSTOM_BASE_URL || "").trim().replace(/\/+$/, "");
+            const customModel = (process.env.CUSTOM_MODEL || "").trim();
+            const customKey = (process.env.CUSTOM_API_KEY || "").trim();
+
+            c.models = c.models || {};
+            c.models.providers = c.models.providers || {};
+
+            let startModel = "";
+            if (provider === "ollama") {
+              c.models.providers.ollama = Object.assign({}, c.models.providers.ollama, {
+                baseUrl: "http://host.docker.internal:11434",
+                apiKey: "ollama-local",
+                api: "ollama",
+                timeoutSeconds: 300
+              });
+              // Per-request Ollama tuning for the configured model. keep_alive
+              // stops the server from unloading the model after five idle
+              // minutes, and num_ctx gives the model room for the system
+              // prompt and chat history. Without num_ctx Ollama silently
+              // truncates at its 4096 default. Self-hosted endpoints still
+              // discover other installed models, so listing one is safe.
+              if (ollamaModel) {
+                c.models.providers.ollama.models = [{
+                  id: ollamaModel,
+                  name: ollamaModel,
+                  reasoning: false,
+                  input: ["text"],
+                  cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+                  contextWindow: 16384,
+                  maxTokens: 4096,
+                  params: { num_ctx: 16384, keep_alive: "24h" }
+                }];
+              }
+              // Small local models cope poorly with the full tool surface, so
+              // lean mode trims prompts and tools for them.
+              c.agents = c.agents || {};
+              c.agents.defaults = c.agents.defaults || {};
+              c.agents.defaults.experimental = Object.assign({}, c.agents.defaults.experimental, { localModelLean: true });
+              if (ollamaModel) startModel = "ollama/" + ollamaModel;
+            } else if (provider === "custom" && customBase && customModel) {
+              c.models.providers.custom = Object.assign({}, c.models.providers.custom, {
+                baseUrl: customBase,
+                apiKey: customKey || "none",
+                api: "openai-completions",
+                models: [{
+                  id: customModel,
+                  name: customModel,
+                  reasoning: false,
+                  input: ["text"],
+                  cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+                  contextWindow: 65536,
+                  maxTokens: 8192
+                }]
+              });
+              startModel = "custom/" + customModel;
+            } else if (provider === "groq" && fs.existsSync(dir + "/.solohost-groq")) {
+              // Groq ships as an official provider plugin. Use it only once
+              // the startup install above has created the marker, so a failed
+              // plugin install never points the agent at a missing provider.
+              const groqModel = (process.env.GROQ_MODEL || "openai/gpt-oss-120b").trim();
+              startModel = "groq/" + groqModel;
+            } else {
+              // OpenRouter "auto" picks a model per request, which can give
+              // inconsistent answers. OPENROUTER_MODEL pins one, for example
+              // "google/gemini-2.5-flash" or "meta-llama/llama-3.3-70b-instruct".
+              const openrouterModel = (process.env.OPENROUTER_MODEL || "auto").trim();
+              startModel = {
+                anthropic: "anthropic/claude-haiku-4-5",
+                openai: "openai/gpt-6-astra",
+                openrouter: "openrouter/" + openrouterModel
+              }[provider] || "";
+            }
+
+            // SoloTagsy is a focused Tagsy assistant. Every skill visible to
+            // the agent adds its description to every prompt, which is costly
+            // for small local models. Default to exposing only the tagsy
+            // skill. Set AGENT_SKILLS_ALLOWLIST to a comma-separated list to
+            // widen the set, or to "all" to leave skills unrestricted.
+            const skillsAllow = (process.env.AGENT_SKILLS_ALLOWLIST || "tagsy,tagsy-chain").trim();
+            if (skillsAllow && skillsAllow.toLowerCase() !== "all") {
+              c.agents = c.agents || {};
+              c.agents.defaults = c.agents.defaults || {};
+              c.agents.defaults.skills = skillsAllow.split(",")
+                .map(function (s) { return s.trim(); })
+                .filter(Boolean);
+            }
+
+            // Apply the starting model only when the provider or model choice
+            // changes, so a model picked inside the app survives restarts.
+            let last = "";
+            try { last = fs.readFileSync(marker, "utf8").trim(); } catch (e) {}
+            const markerVal = provider + ":" + startModel;
+            if (startModel && markerVal !== last) {
+              c.agents = c.agents || {};
+              c.agents.defaults = c.agents.defaults || {};
+              c.agents.defaults.model = c.agents.defaults.model || {};
+              c.agents.defaults.model.primary = startModel;
+              fs.writeFileSync(marker, markerVal);
+            }
+
+            // Telegram is bundled in the image. Enable it only when the
+            // operator saved a bot token. A numeric user ID switches DM access
+            // to an allowlist; otherwise the default pairing flow applies.
+            const tgToken = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
+            const tgUser = (process.env.TELEGRAM_USER_ID || "").trim();
+            if (tgToken) {
+              c.channels = c.channels || {};
+              const tg = c.channels.telegram =
+                (c.channels.telegram && typeof c.channels.telegram === "object")
+                  ? c.channels.telegram : {};
+              tg.enabled = true;
+              if (tgUser) {
+                tg.dmPolicy = "allowlist";
+                tg.allowFrom = ["tg:" + tgUser];
+              } else if (!tg.dmPolicy) {
+                tg.dmPolicy = "pairing";
+              }
+            }
+
+            // DuckDuckGo is key-free but ships as an installable plugin. Only
+            // reference it once the install above succeeded, so a missing
+            // plugin can never fail config validation on first boot.
+            if (fs.existsSync(ddgMarker)) {
+              c.tools = c.tools || {};
+              c.tools.web = c.tools.web || {};
+              c.tools.web.search = Object.assign({}, c.tools.web.search, {
+                enabled: true,
+                provider: "duckduckgo"
+              });
+              c.plugins = c.plugins || {};
+              c.plugins.entries = c.plugins.entries || {};
+              const ddg = c.plugins.entries.duckduckgo =
+                (c.plugins.entries.duckduckgo && typeof c.plugins.entries.duckduckgo === "object")
+                  ? c.plugins.entries.duckduckgo : {};
+              ddg.enabled = true;
+              ddg.config = ddg.config || {};
+              ddg.config.webSearch = Object.assign({}, ddg.config.webSearch, {
+                region: "us-en",
+                safeSearch: "moderate"
+              });
+            }
+
+            // Trust only the nginx sidecar for forwarded client headers. The
+            // gateway publishes no port, so nginx is the only service that can
+            // reach it, and the compose file pins its address.
+            c.gateway.trustedProxies = ["10.240.78.10"];
+
+            fs.writeFileSync(file, JSON.stringify(c, null, 2));
+          }
+          })();
+        '
+        # Auto-approve new browser device pairings. OpenClaw requires a
+        # one-time approval per device, and only loopback clients may run the
+        # approve command, so the loop lives inside this container. The
+        # gateway stays the main process; if it exits, the container exits
+        # and the restart policy brings everything back.
+        cat > /tmp/approver.js <<'EOF'
+        const fs = require("fs");
+        const { execFileSync } = require("child_process");
+        const dir = "/home/node/.openclaw/state";
+        const url = "ws://127.0.0.1:18990";
+        const token = process.env.OPENCLAW_GATEWAY_TOKEN || "";
+        let last = 0, scheduled = false;
+        function check() {
+          const now = Date.now();
+          if (now - last < 2000) return;
+          last = now;
+          try {
+            const out = execFileSync("openclaw",
+              ["devices", "list", "--url", url, "--token", token, "--json"],
+              { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+            const data = JSON.parse(out);
+            for (const p of data.pending || []) {
+              try {
+                execFileSync("openclaw",
+                  ["devices", "approve", p.requestId, "--url", url, "--token", token],
+                  { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+                console.log(new Date().toISOString(), "approved", p.requestId);
+              } catch (e) {
+                console.log(new Date().toISOString(), "approve failed", p.requestId);
+              }
+            }
+          } catch (e) {}
+        }
+        function trigger() {
+          if (scheduled) return;
+          scheduled = true;
+          setTimeout(() => { scheduled = false; check(); }, 250);
+        }
+        check();
+        try { fs.watch(dir, trigger); } catch (e) {}
+        setInterval(check, 30000);
+        EOF
+        # A container recreate can leave a stale gateway state lock held by the
+        # dead previous process. The new gateway then waits 95 seconds and
+        # fails. The state volume belongs to this install alone, so any lock
+        # found at startup belongs to a dead process. Recover it up front; the
+        # inspect step prints a confirm hash only when every record is stale.
+        LOCK_CONFIRM=$$(node dist/index.js gateway recover-lock 2>&1 | grep -oE '[a-f0-9]{64}' | head -n1)
+        if [ -n "$$LOCK_CONFIRM" ]; then
+          node dist/index.js gateway recover-lock --confirm "$$LOCK_CONFIRM" >/dev/null 2>&1 || true
+        fi
+        node dist/index.js gateway --bind lan --port 18990 --allow-unconfigured &
+        GPID=$$!
+        node /tmp/approver.js &
+        APID=$$!
+        trap 'kill $$GPID $$APID 2>/dev/null' TERM INT
+        wait $$GPID
+        RC=$$?
+        kill $$APID 2>/dev/null
+        exit $$RC
+    extra_hosts:
+      - "host.docker.internal:host-gateway"    # lets the Ollama option reach a server on the host
+    environment:
+      # Pin config/workspace paths inside the container.
+      HOME: /home/node
+      OPENCLAW_HOME: /home/node
+      OPENCLAW_STATE_DIR: /home/node/.openclaw
+      OPENCLAW_CONFIG_DIR: /home/node/.openclaw
+      OPENCLAW_CONFIG_PATH: /home/node/.openclaw/openclaw.json
+      OPENCLAW_WORKSPACE_DIR: /home/node/.openclaw/workspace
+      # These ${VAR}s are declared in config_options.yml:
+      OPENCLAW_GATEWAY_TOKEN: '${OPENCLAW_GATEWAY_TOKEN}'
+      MODEL_PROVIDER: '${MODEL_PROVIDER}'
+      ANTHROPIC_API_KEY: '${ANTHROPIC_API_KEY}'
+      OPENAI_API_KEY: '${OPENAI_API_KEY}'
+      OPENROUTER_API_KEY: '${OPENROUTER_API_KEY}'
+      OLLAMA_MODEL: '${OLLAMA_MODEL}'
+      CUSTOM_BASE_URL: '${CUSTOM_BASE_URL}'
+      CUSTOM_MODEL: '${CUSTOM_MODEL}'
+      CUSTOM_API_KEY: '${CUSTOM_API_KEY}'
+      GROQ_API_KEY: '${GROQ_API_KEY}'
+      GROQ_MODEL: '${GROQ_MODEL}'
+      OPENROUTER_MODEL: '${OPENROUTER_MODEL}'
+      TELEGRAM_BOT_TOKEN: '${TELEGRAM_BOT_TOKEN}'
+      TELEGRAM_USER_ID: '${TELEGRAM_USER_ID}'
+      # Tagsy skill settings (declared in config_options.yml):
+      TAGSY_API_BASE: '${TAGSY_API_BASE}'
+      TAGSY_DEFAULT_LANG: '${TAGSY_DEFAULT_LANG}'
+      TAGSY_SKILL_GIT_URL: '${TAGSY_SKILL_GIT_URL}'
+      TAGSY_SKILL_REF: '${TAGSY_SKILL_REF}'
+      TAGSY_AGENT_KEY: '${TAGSY_AGENT_KEY}'
+      TAGSY_APP_URL: '${TAGSY_APP_URL}'
+      TAGSY_PI_TOKEN: '${TAGSY_PI_TOKEN}'
+      AGENT_SKILLS_ALLOWLIST: '${AGENT_SKILLS_ALLOWLIST}'
+    volumes:
+      - openclaw_home:/home/node                 # named volume persists config, plugins, pairings, workspace
+    networks:
+      default:
+        ipv4_address: 10.240.78.20
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 10.240.78.0/24
+
+volumes:
+  openclaw_home:
