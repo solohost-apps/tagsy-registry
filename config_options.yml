@@ -44,7 +44,7 @@ after_save: >
 
 fixed_values:
   - name: TAGSY_SKILL_GIT_URL
-    value: "https://github.com/solohost-apps/solotagsy.git"
+    value: "https://github.com/solohost-apps/tagsy-registry.git"
     # Public repo holding this package and the skills/ folders (tagsy and
     # tagsy-chain). The gateway clones it at startup and installs the skills.
 
