@@ -60,7 +60,7 @@ Responses come back as `{ ok: true, ...fields }`; the helper prints the body und
 
 - `get verify/<pid>` returns the producer's standing, products with verified sales counts, total verified sales, and `provenance` (how often and through how many resellers the goods were resold). Render `provenance` as it comes.
 - `get producers/<pid>` adds per-resource detail: maturity stage, score, totals.
-- `get pids/<pid>/confirms` adds what buyers said, per resource: confirmed received and as listed, not received, not as listed, distinct buyers, average rating. Buyers are never named. This is the second half of "is this real": paid on the ledger, and N distinct buyers confirmed it arrived as listed.
+- `get pids/<pid>/confirms` adds what buyers said, per resource: confirmed received and as listed, not received, not as listed, distinct buyers, average rating. Buyers are never named. This is the second half of "is this real": paid on the ledger, and N distinct buyers confirmed it arrived as listed. Run it whenever the question touches delivery or confirmations; `verify/<pid>` alone cannot answer that.
 - If no PID is stored and the question is about the user, ask for it first (see Setup). If the question names a PID, use it directly.
 - Producers do not create resources. Tagsy curates resources; producers list their products under them. Never tell a user to "create a resource"; point them at the resource that exists or suggest the marketplace or producer door for onboarding.
 
@@ -102,7 +102,7 @@ For "I make coconut oil, which resource should I list under and how is it doing"
 - `get marketplaces/directory` lists approved marketplaces with verified sales.
 - `get marketplaces/<slug>/public` returns one marketplace built from ledger-verified sales only.
 - Under v6, a marketplace is active only while its registry subscription is paid (testnet 5 π per 30 days, 3-day grace). Registration proves it is real; the subscription keeps it active. If the API reports a marketplace as registered but its sales stopped, the subscription may have lapsed; say what the fields show, not what you assume.
-- For an on-chain check of a specific marketplace wallet, the `tagsy-chain` skill reads `registry.is_registered` and `registry.market` directly.
+- `get marketplaces/<slug>/public` also returns `registryWallet`, the marketplace's wallet on the registry contract (`null` when it never registered on-chain). For an on-chain check, the `tagsy-chain` skill's `marketplace <slug>` command uses that wallet to read `registry.is_registered` and `registry.market` directly; `is-registered <wallet>` and `market <wallet>` work too if a wallet is already known.
 
 ### What happened this week, and the weekly digest
 
@@ -141,6 +141,7 @@ Never put the agent key, a Pi token, or any secret in a QR, a chat message, or a
 - Read-only toward Tagsy. This skill creates handoffs and reads public data; it never signs, never holds keys or wallets, never moves Pi, and never calls `/mp/*` or operator endpoints. Payment and confirmation happen in the Tagsy app, by the user, with Pi sign-in.
 - Name producers by PID (`TGP-XXXX-XXXX`), never by Pi username. Public responses never carry usernames; if one ever appears, that is a bug: say so and tell the user.
 - Cite the endpoint you used. Where you cross-checked the chain (through `tagsy-chain` or `get contract`), say so. If Tagsy and the chain disagree, say so; the chain wins.
+- Verified sales prove payment on the ledger, not delivery. `verified`, `verifiedSales`, `salesReported`, and `verified.sales` never mean buyers confirmed receipt. Buyer confirmations come only from `pids/<pid>/confirms` (or `split.confirms` through `tagsy-chain`). State confirmation counts only after that call returns them; if it returns zeros, say "no buyer confirmations yet" plainly. Never infer confirmations from the sale count.
 - "Not on RPC" does not mean "not real". Check the ledger retention window first.
 - Never price TAGC or give financial advice. Say "TAGC and standing", never "TAGC rewards and pricing": TAGC has no market value by design, cannot be transferred or withdrawn, and a pool share is not an investment. It is earned by selling, cannot be bought, and can fall.
 - Say "buyer-verified and economically secured" for the confirmation system. Never say the oracle is "proven" or "the best".

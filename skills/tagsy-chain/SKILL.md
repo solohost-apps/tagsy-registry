@@ -19,7 +19,7 @@ All commands run from this skill's directory. Use `node`, not `python`.
 
 - `node scripts/chain.js ids`: show which contract IDs are in use and where they came from (`api` means read live from `GET /contract`; `client-defaults` means the fallback).
 - `node scripts/chain.js call <split|record|registry> <fn> ['[<args>]']`: call any read function. Args are a JSON array; use `{"sym":"TGP-R5QN-EVZF"}` for symbols (hyphens become underscores, upper case), `{"addr":"G..."}` for wallets, `{"str":"..."}` for strings.
-- Convenience commands: `owner <pid>`, `weight <pid> <resource>`, `confirms <pid> <resource>`, `matured <resource>`, `record <pid>`, `is-registered <wallet>`, `market <wallet>`.
+- Convenience commands: `owner <pid>`, `weight <pid> <resource>`, `confirms <pid> <resource>`, `matured <resource>`, `record <pid>`, `is-registered <wallet>`, `market <wallet>`, `marketplace <slug>` (registry check that takes the `registryWallet` from the marketplace's public page, so no wallet hunting needed).
 
 Contract IDs come from `GET /contract` at call time (`contractId` = split, `recordContractId` = record, `registryContractId` = registry). Never quote an ID from memory; run `ids` or `call` and cite what it used. RPC is `https://rpc.testnet.minepi.com`, passphrase `Pi Testnet`.
 
@@ -34,7 +34,7 @@ Amounts come back as bigints in stroops (1 π = 10,000,000; TAGC uses the same 7
 | Standing / TAGC issued | `record.record(pid)` → distributed, redeemed, sales, buyers, marketplaces, weeks | Same totals; breadth is only on-chain |
 | Sale is real | `split.order(order_ref)` → `{gross, tagc, buyer, pid, resource, at, w_added, w_shift, pending}` | The raw order on-chain; `pending > 0` means weight waits for buyer confirmation |
 | Did buyers get it | `split.confirms(pid, resource)` → `{confirmed, not_received, not_as_listed, rating_sum, rated, buyers}` | Counts per resource; buyers are never named |
-| Marketplace active | `registry.is_registered(wallet)`, `registry.market(wallet)` | Registered, paid through, agreement accepted |
+| Marketplace active | `marketplace <slug>` (reads `registryWallet` from the public page, then `registry.is_registered` + `registry.market`), or those two reads directly with a wallet | Registered, paid through, agreement accepted |
 | Agent-onboarded marketplaces | `registry.via_count(sym("REGISTRY"))` | How many registered through Tagsy Registry, a ledger fact |
 | Maturity credential | `record.matured_in(pid, resource)` | A timestamp, or none |
 

@@ -42,6 +42,13 @@ On every start the gateway container installs `skills/tagsy` and
    `@stellar/stellar-sdk` for `tagsy-chain`).
 4. If neither works, the app still boots; only the skills are missing.
 
+### Releasing skill updates
+
+When anything under `skills/` changes, bump `TAGSY_SKILL_REF` in
+`config_options.yml` to the new tag, commit everything, create the tag on
+that commit, and push both. This keeps installs reproducible: the ref pins
+the exact code every install receives.
+
 ## Install in Pi Desktop
 
 1. Open SoloHost and start a new app.

@@ -242,7 +242,7 @@ fields:
     label: Tagsy skill version (git ref)
     type: text
     required: false
-    default: "v1.0.0"
+    default: "v1.0.1"
     help: >
       Advanced. Pin the Tagsy skill to a git tag or commit of the skill repo,
       for example v1.0.0. Leave empty to always install the latest version.

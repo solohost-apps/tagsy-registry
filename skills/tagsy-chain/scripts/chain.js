@@ -15,6 +15,7 @@
 //   node scripts/chain.js record <pid>            record.record(pid)
 //   node scripts/chain.js is-registered <wallet>  registry.is_registered(addr)
 //   node scripts/chain.js market <wallet>         registry.market(addr)
+//   node scripts/chain.js marketplace <slug>      registry check via the public page's registryWallet
 //
 // Arg helpers for `call`: {"sym":"TGP-R5QN-EVZF"} or {"sym":"COCONUT"} for
 // symbols (hyphens become underscores, upper case), {"addr":"G..."} for
@@ -110,9 +111,36 @@ async function main() {
     case "market":
       result = await read("registry", "market", [addr(need(args[0], "wallet"))]);
       break;
+    case "marketplace": {
+      const slug = need(args[0], "marketplace slug");
+      let body;
+      try {
+        const out = execFileSync("node", [API, "get", `marketplaces/${slug}/public`], { encoding: "utf8", timeout: 30000 });
+        body = JSON.parse(out);
+      } catch (e) {
+        fail(1, "api_error", `Could not fetch the public page for marketplace "${slug}"`);
+      }
+      const mp = body && body.data && body.data.marketplace;
+      if (!mp) fail(1, "not_found", `No public marketplace page for slug "${slug}"`);
+      const wallet = mp.registryWallet;
+      const base = { slug: mp.slug, name: mp.name, registryWallet: wallet, apiOnChain: mp.onChain };
+      if (!wallet) {
+        result = { ...base, registeredOnChain: false, note: "No registryWallet: the marketplace is not registered on the registry contract." };
+      } else {
+        const registered = await read("registry", "is_registered", [addr(wallet)]);
+        let market = null, marketError = null;
+        try {
+          market = await read("registry", "market", [addr(wallet)]);
+        } catch (e) {
+          marketError = e.message;
+        }
+        result = { ...base, isRegistered: registered, market, ...(marketError ? { marketError } : {}) };
+      }
+      break;
+    }
     default:
       fail(1, "validation_error",
-        `Unknown command "${cmd || ""}". Commands: ids, call, owner, weight, confirms, matured, record, is-registered, market`);
+        `Unknown command "${cmd || ""}". Commands: ids, call, owner, weight, confirms, matured, record, is-registered, market, marketplace`);
   }
 
   // Amounts are bigints in stroops; serialize them as strings (1 pi = 1e7).
