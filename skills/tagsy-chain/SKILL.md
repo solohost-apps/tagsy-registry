@@ -42,7 +42,7 @@ Amounts come back as bigints in stroops (1 π = 10,000,000; TAGC uses the same 7
 
 - Reads only. Never call a write function (`sell`, `confirm`, `register`, `renew`). Writes need Tagsy's registrar and a Pi payment or sign-in; an agent never calls them.
 - Symbols are case-sensitive on-chain: always pass PIDs and resource keys through the helper commands or `{"sym": ...}` args, never raw strings.
-- Cite both sides: "Tagsy reports X; the contract reads Y." If they match, say they agree. If they differ, show both values and say the chain wins.
+- Cite both sides: "Tagsy reports X; the contract reads Y." If they match, say they agree. If they differ, show both values and say the chain wins. Only say they agree after running both reads in this conversation; never claim agreement from memory or from a single side.
 - "Not on RPC" does not mean "not real" for transaction history (the RPC keeps about 7 days of transactions), but contract state — everything in the reads table — is always readable. Say which kind of miss it was.
 - Never price TAGC or give financial advice. TAGC has no market value by design.
 - This data is Tagsy testnet until mainnet contracts launch. Say so when it matters.

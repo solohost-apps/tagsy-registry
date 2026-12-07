@@ -11,6 +11,8 @@
 //   node tagsy_api.js handoff <door>          POST /handoff (QR onboarding)
 //       doors: marketplace | producer | purchases
 //       options: --prefill '<json>'  --user <pi-username>
+//         marketplace prefill: name, url, appId, category
+//         producer prefill: products (up to 10 of {name, rootKey, type, sku?})
 //   node tagsy_api.js pid                     Show the stored Producer ID
 //   node tagsy_api.js set-pid <pid>           Store the user's Producer ID
 //   node tagsy_api.js clear-pid               Forget the stored Producer ID
@@ -164,6 +166,38 @@ function parseFlags(args) {
   return { flags, rest };
 }
 
+// Producer-door prefill carries up to 10 prepared products. Each needs
+// name, rootKey, and type (the product type name as /resources/<key> lists
+// it); sku is optional. Unknown fields are dropped, matching the API.
+function cleanProductsPrefill(prefill) {
+  if (!Array.isArray(prefill.products) || prefill.products.length === 0) {
+    fail(1, "validation_error", "producer prefill needs a products array with at least one product");
+  }
+  if (prefill.products.length > 10) {
+    fail(1, "validation_error", "producer prefill allows at most 10 products");
+  }
+  const products = prefill.products.map((p, i) => {
+    if (!p || typeof p !== "object" || Array.isArray(p)) {
+      fail(1, "validation_error", `products[${i}] must be an object`);
+    }
+    const item = {};
+    for (const k of ["name", "rootKey", "type", "sku"]) {
+      if (p[k] !== undefined) item[k] = p[k];
+    }
+    if (!item.name || !item.rootKey || !item.type) {
+      fail(1, "validation_error", `products[${i}] needs name, rootKey, and type`);
+    }
+    if (String(item.name).length > 60) {
+      fail(1, "validation_error", `products[${i}].name is limited to 60 characters`);
+    }
+    if (item.sku !== undefined && String(item.sku).length > 32) {
+      fail(1, "validation_error", `products[${i}].sku is limited to 32 characters`);
+    }
+    return item;
+  });
+  return { products };
+}
+
 async function handoff(cfg, args) {
   const { flags, rest } = parseFlags(args);
   const door = requireArg(rest, "handoff <marketplace|producer|purchases> [--prefill json] [--user name]");
@@ -176,8 +210,8 @@ async function handoff(cfg, args) {
   else if (cfg.piUsername) body.username = cfg.piUsername;
 
   if (flags.prefill !== undefined) {
-    if (door !== "marketplace") {
-      fail(1, "validation_error", "prefill is only valid for the marketplace door");
+    if (door === "purchases") {
+      fail(1, "validation_error", "prefill is not valid for the purchases door");
     }
     let prefill;
     try {
@@ -188,20 +222,24 @@ async function handoff(cfg, args) {
     if (!prefill || typeof prefill !== "object" || Array.isArray(prefill)) {
       fail(1, "validation_error", "--prefill must be a JSON object");
     }
-    const clean = {};
-    for (const k of PREFILL_KEYS) {
-      if (prefill[k] !== undefined) clean[k] = prefill[k];
+    if (door === "marketplace") {
+      const clean = {};
+      for (const k of PREFILL_KEYS) {
+        if (prefill[k] !== undefined) clean[k] = prefill[k];
+      }
+      if (clean.category !== undefined && !CATEGORIES.includes(clean.category)) {
+        fail(1, "validation_error", `category must be one of: ${CATEGORIES.join(", ")}`);
+      }
+      if (clean.url !== undefined && !/^https:\/\//i.test(String(clean.url))) {
+        fail(1, "validation_error", "prefill.url must be an https URL");
+      }
+      if (clean.name !== undefined && String(clean.name).length > 60) {
+        fail(1, "validation_error", "prefill.name is limited to 60 characters");
+      }
+      body.prefill = clean;
+    } else {
+      body.prefill = cleanProductsPrefill(prefill);
     }
-    if (clean.category !== undefined && !CATEGORIES.includes(clean.category)) {
-      fail(1, "validation_error", `category must be one of: ${CATEGORIES.join(", ")}`);
-    }
-    if (clean.url !== undefined && !/^https:\/\//i.test(String(clean.url))) {
-      fail(1, "validation_error", "prefill.url must be an https URL");
-    }
-    if (clean.name !== undefined && String(clean.name).length > 60) {
-      fail(1, "validation_error", "prefill.name is limited to 60 characters");
-    }
-    body.prefill = clean;
   }
 
   const headers = {};

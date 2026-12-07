@@ -38,4 +38,4 @@ Error strings the API returns today include "Unknown product identity"
 agent key.
 
 Source of truth: the Tagsy OpenAPI spec (`tagsy-openapi.yaml`) in the
-contract pack `pi-next/contract/contract-tagsy-testnet-v6/`.
+contract pack `pi-next/contract/contract-tagsy-testnet-v6-updated/`.

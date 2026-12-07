@@ -87,7 +87,7 @@ For QR onboarding, ask things like "I want to register my marketplace" or
 "I want a Producer ID". The assistant creates a handoff, shows a QR code,
 and you finish in the Tagsy app with Pi sign-in.
 
-The API contract lives in `pi-next/contract/contract-tagsy-testnet-v6/` (Jay's
+The API contract lives in `pi-next/contract/contract-tagsy-testnet-v6-updated/` (Jay's
 OpenAPI spec, smoke test, and chain-read client). Older contract folders are
 kept for reference only.
 

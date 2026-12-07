@@ -34,7 +34,7 @@ There is no account linking and no sign-in to this skill. The public API is open
 All commands run from this skill's directory. Use `node`, not `python`.
 
 - `node scripts/tagsy_api.js get <path>`: GET a public endpoint.
-- `node scripts/tagsy_api.js handoff <door> [--prefill '<json>'] [--user <name>]`: create a QR onboarding handoff. Doors: `marketplace`, `producer`, `purchases`.
+- `node scripts/tagsy_api.js handoff <door> [--prefill '<json>'] [--user <name>]`: create a QR onboarding handoff. Doors: `marketplace` (prefill: name, url, appId, category), `producer` (prefill: products, up to 10), `purchases` (no prefill).
 - `node scripts/qr.js [--url <url>]`: print an ASCII QR code for the Tagsy app URL (or any text).
 - `node scripts/tagsy_api.js pid` / `set-pid <pid>` / `clear-pid`: manage the stored Producer ID.
 - `node scripts/tagsy_api.js pi-username` / `set-pi-username <name>` / `clear-pi-username`: manage the stored Pi username.
@@ -100,7 +100,7 @@ For "I make coconut oil, which resource should I list under and how is it doing"
 ### Is this marketplace registered and active
 
 - `get marketplaces/directory` lists approved marketplaces with verified sales.
-- `get marketplaces/<slug>/public` returns one marketplace built from ledger-verified sales only.
+- `get marketplaces/<slug>/public` returns one marketplace built from ledger-verified sales only, plus `registryWallet` (its registry-contract wallet, `null` if never registered on-chain) and `verifiedDomain` (`null` until the owner proves domain control through the `.well-known/tagsy.txt` file). Report both fields as they come.
 - Under v6, a marketplace is active only while its registry subscription is paid (testnet 5 π per 30 days, 3-day grace). Registration proves it is real; the subscription keeps it active. If the API reports a marketplace as registered but its sales stopped, the subscription may have lapsed; say what the fields show, not what you assume.
 - `get marketplaces/<slug>/public` also returns `registryWallet`, the marketplace's wallet on the registry contract (`null` when it never registered on-chain). For an on-chain check, the `tagsy-chain` skill's `marketplace <slug>` command uses that wallet to read `registry.is_registered` and `registry.market` directly; `is-registered <wallet>` and `market <wallet>` work too if a wallet is already known.
 
@@ -117,17 +117,18 @@ Tagsy Registry onboards people through the Tagsy app, never inside this chat. Th
 
 Setup for handoffs:
 
-- Preferred auth is the person's own Pi access token (`set-token`). With it, no username is needed and nobody can create a handoff for someone else.
-- Fallback auth is the deployment agent key (`TAGSY_AGENT_KEY`, sent privately by Tagsy, never committed). It needs the person's Pi username (`set-pi-username` once, or `--user` per call).
+- Ask for the person's Pi username in every door, even when a Pi token is stored. Store it once with `set-pi-username`; the helper attaches it to the handoff automatically, or pass `--user` per call.
+- Preferred auth is the person's own Pi access token (`set-token`). With it, nobody can create a handoff for someone else.
+- Fallback auth is the deployment agent key (`TAGSY_AGENT_KEY`, sent privately by Tagsy, never committed).
 - `node scripts/tagsy_api.js config` shows `handoffAuth`: `pi-token`, `agent-key`, or `none`. If `none`, tell the user handoff is not configured on this install and offer the public answers instead.
 
 The three doors:
 
-- **marketplace**: "I run a Pi app and want to sell producers' goods." Ask for the marketplace name, URL, appId, and category (`food`, `crafts`, `digital`, `services`, `general`) if the user wants them prefilled, then `handoff marketplace --prefill '{"name":"...","url":"https://...","appId":"...","category":"..."}'`. The app opens the register sheet with the agreement shown; one 1 π payment registers it.
-- **producer**: "I make things and want a Producer ID." `handoff producer`. The app opens the Producer ID page; one tap binds the PID to their wallet and Pi identity. Free.
+- **marketplace**: "I run a Pi app and want to sell producers' goods." Ask for the marketplace name, appId, and category (`food`, `crafts`, `digital`, `services`, `general`) if the user wants them prefilled, and always ask for the app's real https URL. Tagsy now asks the person to prove they control the domain by serving a small file at `https://<host>/.well-known/tagsy.txt` before the registration payment, so mention that up front ("you'll need to put a small file on your app's domain"). Then `handoff marketplace --prefill '{"name":"...","url":"https://...","appId":"...","category":"..."}'`. The app opens the register sheet with the agreement shown; one 1 π payment registers it after the domain check.
+- **producer**: "I make things and want a Producer ID." Offer to prepare their products: ask what they sell (up to 10), each with a name, the resource it belongs under (`rootKey` from `get resources`, matched to the user's words), the product type name exactly as `get resources/<key>` lists it, and an optional SKU. Pass them as `handoff producer --prefill '{"products":[{"name":"...","rootKey":"...","type":"...","sku":"..."}]}'`. Prepared products appear on the person's Producer ID screen with one "Add" button; Tagsy validates each one there (resource, product type, free slots) and nothing is listed until they tap. Without products, plain `handoff producer` still works. The app opens the Producer ID page; one tap binds the PID to their wallet and Pi identity. Free.
 - **purchases**: "I bought something, is it real?" or "I want to confirm my purchase." `handoff purchases`. The app opens My purchases; one tap per purchase confirms it arrived and was as listed.
 
-After `handoff` succeeds, the response has `expiresAt` and `appUrl`. Then:
+Whichever door, after `handoff` succeeds, the response has `expiresAt` and `appUrl`, and you show the QR. Then:
 
 1. Run `node scripts/qr.js` to print the QR for the app URL.
 2. Show the QR and say, in the person's language: "Scan this with your phone and sign in to Tagsy in Pi Browser before HH:MM" (convert `expiresAt` to the person's local time; say the clock time plainly). Add what the door does, for example "It opens straight on your registration, already filled in. Nothing is charged until you tap Pay."
@@ -142,6 +143,8 @@ Never put the agent key, a Pi token, or any secret in a QR, a chat message, or a
 - Name producers by PID (`TGP-XXXX-XXXX`), never by Pi username. Public responses never carry usernames; if one ever appears, that is a bug: say so and tell the user.
 - Cite the endpoint you used. Where you cross-checked the chain (through `tagsy-chain` or `get contract`), say so. If Tagsy and the chain disagree, say so; the chain wins.
 - Verified sales prove payment on the ledger, not delivery. `verified`, `verifiedSales`, `salesReported`, and `verified.sales` never mean buyers confirmed receipt. Buyer confirmations come only from `pids/<pid>/confirms` (or `split.confirms` through `tagsy-chain`). State confirmation counts only after that call returns them; if it returns zeros, say "no buyer confirmations yet" plainly. Never infer confirmations from the sale count.
+- Only say the API and the chain agree after reading both in this conversation. Run the `tagsy` call and the `tagsy-chain` read, then compare the actual fields. Never claim a match from one side, from memory, or from an earlier answer.
+- Never suggest features that are not in the API or contract spec, such as CSV import, bulk upload, or account dashboards. If asked for one, say it does not exist and offer what does.
 - "Not on RPC" does not mean "not real". Check the ledger retention window first.
 - Never price TAGC or give financial advice. Say "TAGC and standing", never "TAGC rewards and pricing": TAGC has no market value by design, cannot be transferred or withdrawn, and a pool share is not an investment. It is earned by selling, cannot be bought, and can fall.
 - Say "buyer-verified and economically secured" for the confirmation system. Never say the oracle is "proven" or "the best".
@@ -154,7 +157,7 @@ These are enforced on-chain or by the protocol, so state them as facts, not as T
 
 - A sale paid the seller, the pool, the protocol, and the marketplace in one transaction, or it did not happen. Say "settled atomically on Pi".
 - A Producer ID is registered to the producer's own wallet; `sell` refuses otherwise. Say "registered to this wallet".
-- TAGC is issued at 0.02 per Pi, only for a verified buyer, only within a per-buyer-per-producer pair cap per 30 days (500 π on testnet).
+- TAGC is issued on each verified sale at 0.02 per π sold, only for a verified buyer, only within a per-buyer-per-producer pair cap per 30 days (500 π on testnet). It is never issued at maturity.
 - The contribution record is written by the split contract in the same transaction, never by Tagsy. Say "Tagsy cannot edit this record".
 - Weight follows people, not wallets: a bound buyer earns weight up to the pair cap, an unbound buyer's weight stays pending until they confirm, and a producer buying from themselves earns no weight and no TAGC.
 - A resource matures on fixed thresholds (sales, volume, age) that anyone may trigger. Say "maturity is mechanical, read from terms".
@@ -183,5 +186,5 @@ These are enforced on-chain or by the protocol, so state them as facts, not as T
 ## Reference
 
 - `references/reason-codes.md` lists the status vocabulary the API returns and how to phrase it.
-- The full endpoint schemas live in the Tagsy OpenAPI spec (`tagsy-openapi.yaml`) in the contract pack `pi-next/contract/contract-tagsy-testnet-v6/`. If a response shape is unclear, re-read the endpoint with `get` and answer from the fields it actually returns.
+- The full endpoint schemas live in the Tagsy OpenAPI spec (`tagsy-openapi.yaml`) in the contract pack `pi-next/contract/contract-tagsy-testnet-v6-updated/`. If a response shape is unclear, re-read the endpoint with `get` and answer from the fields it actually returns.
 - For chain-level verification, the `tagsy-chain` skill (same package) reads the three contracts directly over public Soroban RPC.
