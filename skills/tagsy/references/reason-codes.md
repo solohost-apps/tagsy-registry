@@ -34,8 +34,7 @@ into spaces. Say the raw value plainly and never invent an explanation.
 Error strings the API returns today include "Unknown product identity"
 (bad or unregistered PID), "Unknown resource" (bad resource key), and
 "Unknown marketplace" (bad slug). Show them as they are. Handoff errors:
-400 for a missing or invalid username or door, 401 for a bad Pi token or
-agent key.
+400 for an invalid door or prefill, 401 for a bad Pi token or agent key.
 
 Source of truth: the Tagsy OpenAPI spec (`tagsy-openapi.yaml`) in the
 contract pack `pi-next/contract/contract-tagsy-testnet-v6-updated/`.

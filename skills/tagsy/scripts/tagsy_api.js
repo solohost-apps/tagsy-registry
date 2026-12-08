@@ -10,15 +10,15 @@
 //   node tagsy_api.js get <path>              GET a public endpoint
 //   node tagsy_api.js handoff <door>          POST /handoff (QR onboarding)
 //       doors: marketplace | producer | purchases
-//       options: --prefill '<json>'  --user <pi-username>
+//       options: --prefill '<json>'
 //         marketplace prefill: name, url, appId, category
 //         producer prefill: products (up to 10 of {name, rootKey, type, sku?})
+//       Handoffs use pairing: the API returns a short code (like ABC-DEF)
+//       that the person enters in Tagsy under "Have a code from Tagsy
+//       Registry?". No username is needed or sent.
 //   node tagsy_api.js pid                     Show the stored Producer ID
 //   node tagsy_api.js set-pid <pid>           Store the user's Producer ID
 //   node tagsy_api.js clear-pid               Forget the stored Producer ID
-//   node tagsy_api.js pi-username             Show the stored Pi username
-//   node tagsy_api.js set-pi-username <name>  Store the Pi username (for handoff)
-//   node tagsy_api.js clear-pi-username       Forget the Pi username
 //   node tagsy_api.js set-token <token>       Store a Pi access token (handoff auth)
 //   node tagsy_api.js clear-token             Forget the stored Pi token
 //   node tagsy_api.js token-status            Show whether a token is stored
@@ -27,10 +27,11 @@
 //   node tagsy_api.js set-app-url <url>       Set the Tagsy app URL (QR target)
 //   node tagsy_api.js set-language <lang>
 //
-// Handoff auth order: a stored or env Pi access token (Authorization: Bearer,
+// Handoff auth: a stored or env Pi access token (Authorization: Bearer,
 // preferred, no shared secret) wins; otherwise the deployment agent key
-// (TAGSY_AGENT_KEY env, sent privately by Tagsy, never committed) with the
-// stored Pi username. config.json is written mode 0600.
+// (TAGSY_AGENT_KEY env, sent privately by Tagsy, never committed). The
+// handoff itself pairs by code, so no username is collected. config.json
+// is written mode 0600.
 //
 // Exit codes: 0 ok, 1 error (404 maps to code "not_found").
 // Stdout on success is { ok: true, data: <response body> }.
@@ -200,14 +201,12 @@ function cleanProductsPrefill(prefill) {
 
 async function handoff(cfg, args) {
   const { flags, rest } = parseFlags(args);
-  const door = requireArg(rest, "handoff <marketplace|producer|purchases> [--prefill json] [--user name]");
+  const door = requireArg(rest, "handoff <marketplace|producer|purchases> [--prefill json]");
   if (!DOORS.includes(door)) {
     fail(1, "validation_error", `Unknown door "${door}". Doors: ${DOORS.join(", ")}`);
   }
 
-  const body = { door };
-  if (flags.user) body.username = String(flags.user);
-  else if (cfg.piUsername) body.username = cfg.piUsername;
+  const body = { door, pair: true };
 
   if (flags.prefill !== undefined) {
     if (door === "purchases") {
@@ -253,10 +252,6 @@ async function handoff(cfg, args) {
         "No handoff auth configured. Store a Pi access token with `set-token`, or set TAGSY_AGENT_KEY (the agent key Tagsy sends privately) in the environment.");
     }
     headers["X-Agent-Key"] = key;
-    if (!body.username) {
-      fail(1, "validation_error",
-        "The agent-key path needs the person's Pi username. Store it once with `set-pi-username <name>` or pass --user <name>. The Pi-token path does not need it.");
-    }
   }
 
   const data = await apiRequest(cfg, "POST", "handoff", body, headers);
@@ -302,26 +297,6 @@ async function main() {
       console.log(JSON.stringify({ ok: true, data: { pid: null } }));
       return;
     }
-    case "pi-username": {
-      console.log(JSON.stringify({ ok: true, data: { piUsername: cfg.piUsername || null } }));
-      return;
-    }
-    case "set-pi-username": {
-      const name = requireArg(args, "set-pi-username <name>").trim();
-      if (!name || /\s/.test(name) || name.length > 64) {
-        fail(1, "validation_error", "Pi username must be a single word of at most 64 characters.");
-      }
-      cfg.piUsername = name;
-      saveConfig(cfg);
-      console.log(JSON.stringify({ ok: true, data: { piUsername: cfg.piUsername } }));
-      return;
-    }
-    case "clear-pi-username": {
-      delete cfg.piUsername;
-      saveConfig(cfg);
-      console.log(JSON.stringify({ ok: true, data: { piUsername: null } }));
-      return;
-    }
     case "set-token": {
       const token = requireArg(args, "set-token <token>").trim();
       if (!token) fail(1, "validation_error", "Token must not be empty.");
@@ -351,7 +326,6 @@ async function main() {
           appUrl: appUrl(cfg),
           language: cfg.language || "en",
           pid: cfg.pid || null,
-          piUsername: cfg.piUsername || null,
           piTokenSet: !!piToken(cfg),
           agentKeySet: !!agentKey(),
           handoffAuth: piToken(cfg) ? "pi-token" : (agentKey() ? "agent-key" : "none"),
@@ -382,7 +356,7 @@ async function main() {
       return;
     }
     default:
-      fail(1, "validation_error", `Unknown command "${cmd || ""}". Commands: get, handoff, pid, set-pid, clear-pid, pi-username, set-pi-username, clear-pi-username, set-token, clear-token, token-status, config, set-base, set-app-url, set-language`);
+      fail(1, "validation_error", `Unknown command "${cmd || ""}". Commands: get, handoff, pid, set-pid, clear-pid, set-token, clear-token, token-status, config, set-base, set-app-url, set-language`);
   }
 }
 

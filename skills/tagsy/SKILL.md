@@ -19,25 +19,23 @@ Rule between the parts: this skill asks, Tagsy decides, the ledger confirms. Nev
 
 Always run the `get` command for the question being asked right now. Never answer from an earlier response in the conversation, from memory, or from a cached result. The API data changes; yesterday's answer is not today's. This is the product promise: answers come from the ledger, never from memory.
 
-## Setup: Producer ID, Pi username, Pi token
+## Setup: Producer ID, Pi token
 
-Public questions need no setup. Three things are stored locally when needed, all in the skill config under the OpenClaw state dir at `tagsy/config.json` (mode 0600):
+Public questions need no setup. Two things are stored locally when needed, all in the skill config under the OpenClaw state dir at `tagsy/config.json` (mode 0600):
 
 1. **Producer ID** (`TGP-XXXX-XXXX`), for questions about the user's own standing. Ask once, then `set-pid`.
-2. **Pi username**, for handoff onboarding through the agent-key path. Ask once, then `set-pi-username`.
-3. **Pi access token**, the preferred handoff auth. Only if the user can provide one (for example SoloHost exposes it); `set-token` stores it. `token-status` shows whether one is set, never the value. `clear-token` forgets it.
+2. **Pi access token**, the preferred handoff auth. Only if the user can provide one (for example SoloHost exposes it); `set-token` stores it. `token-status` shows whether one is set, never the value. `clear-token` forgets it.
 
-There is no account linking and no sign-in to this skill. The public API is open. `config` shows status without secrets; `clear-pid`, `clear-pi-username`, and `clear-token` forget stored values.
+There is no account linking and no sign-in to this skill. The public API is open. Handoffs pair by a short code, so no username is ever collected or stored. `config` shows status without secrets; `clear-pid` and `clear-token` forget stored values.
 
 ## Commands
 
 All commands run from this skill's directory. Use `node`, not `python`.
 
 - `node scripts/tagsy_api.js get <path>`: GET a public endpoint.
-- `node scripts/tagsy_api.js handoff <door> [--prefill '<json>'] [--user <name>]`: create a QR onboarding handoff. Doors: `marketplace` (prefill: name, url, appId, category), `producer` (prefill: products, up to 10), `purchases` (no prefill).
+- `node scripts/tagsy_api.js handoff <door> [--prefill '<json>']`: create a QR onboarding handoff. Doors: `marketplace` (prefill: name, url, appId, category), `producer` (prefill: products, up to 10), `purchases` (no prefill). Returns a pairing `code` to show with the QR.
 - `node scripts/qr.js [--url <url>]`: print an ASCII QR code for the Tagsy app URL (or any text).
 - `node scripts/tagsy_api.js pid` / `set-pid <pid>` / `clear-pid`: manage the stored Producer ID.
-- `node scripts/tagsy_api.js pi-username` / `set-pi-username <name>` / `clear-pi-username`: manage the stored Pi username.
 - `node scripts/tagsy_api.js set-token <token>` / `clear-token` / `token-status`: manage a stored Pi access token.
 - `node scripts/tagsy_api.js config` / `set-base <url>` / `set-app-url <url>` / `set-language <lang>`.
 - `node scripts/render.js --code <code> [--lang <lang>] [--data '<json>']`: turn a status or verdict into user-facing text from `locales/<lang>.json`.
@@ -113,11 +111,11 @@ For "I make coconut oil, which resource should I list under and how is it doing"
 
 ### QR onboarding: the three doors
 
-Tagsy Registry onboards people through the Tagsy app, never inside this chat. The flow: create a handoff, show a QR code, the person scans it with their phone, signs in to Tagsy in Pi Browser within 30 minutes, and lands on the right screen prefilled. Nothing is charged, registered, or confirmed until they tap in the app.
+Tagsy Registry onboards people through the Tagsy app, never inside this chat. The flow: create a handoff, show a QR code plus a short pairing code, the person scans the QR or opens Tagsy, signs in with Pi within 30 minutes, taps "Have a code from Tagsy Registry?", enters the code, and lands on the right screen prefilled. Nothing is charged, registered, or confirmed until they tap in the app. The code is what pairs the handoff to that person, so it works for anyone, not just a configured account.
 
 Setup for handoffs:
 
-- Ask for the person's Pi username in every door, even when a Pi token is stored. Store it once with `set-pi-username`; the helper attaches it to the handoff automatically, or pass `--user` per call.
+- Handoffs always use pairing: the helper sends `pair: true` and no username. The API returns a `code` (like `ABC-DEF`); show it with the QR every time.
 - Preferred auth is the person's own Pi access token (`set-token`). With it, nobody can create a handoff for someone else.
 - Fallback auth is the deployment agent key (`TAGSY_AGENT_KEY`, sent privately by Tagsy, never committed).
 - `node scripts/tagsy_api.js config` shows `handoffAuth`: `pi-token`, `agent-key`, or `none`. If `none`, tell the user handoff is not configured on this install and offer the public answers instead.
@@ -128,11 +126,11 @@ The three doors:
 - **producer**: "I make things and want a Producer ID." Offer to prepare their products: ask what they sell (up to 10), each with a name, the resource it belongs under (`rootKey` from `get resources`, matched to the user's words), the product type name exactly as `get resources/<key>` lists it, and an optional SKU. Pass them as `handoff producer --prefill '{"products":[{"name":"...","rootKey":"...","type":"...","sku":"..."}]}'`. Prepared products appear on the person's Producer ID screen with one "Add" button; Tagsy validates each one there (resource, product type, free slots) and nothing is listed until they tap. Without products, plain `handoff producer` still works. The app opens the Producer ID page; one tap binds the PID to their wallet and Pi identity. Free.
 - **purchases**: "I bought something, is it real?" or "I want to confirm my purchase." `handoff purchases`. The app opens My purchases; one tap per purchase confirms it arrived and was as listed.
 
-Whichever door, after `handoff` succeeds, the response has `expiresAt` and `appUrl`, and you show the QR. Then:
+Whichever door, after `handoff` succeeds, the response has `code`, `expiresAt`, and `appUrl`, and you show the QR plus the code. Then:
 
 1. Run `node scripts/qr.js` to print the QR for the app URL.
-2. Show the QR and say, in the person's language: "Scan this with your phone and sign in to Tagsy in Pi Browser before HH:MM" (convert `expiresAt` to the person's local time; say the clock time plainly). Add what the door does, for example "It opens straight on your registration, already filled in. Nothing is charged until you tap Pay."
-3. Remind them it works once and expires 30 minutes after creation. If they miss it, just run `handoff` again for a fresh one; the newest handoff replaces the older.
+2. Show the QR and the code, and say, in the person's language: "Scan this with your phone, sign in to Tagsy in Pi Browser before HH:MM, then tap 'Have a code from Tagsy Registry?' and enter CODE" (convert `expiresAt` to the person's local time and substitute the real code; say the clock time plainly). Add what the door does, for example "It opens straight on your registration, already filled in. Nothing is charged until you tap Pay."
+3. Remind them it works once and expires 30 minutes after creation. If they miss it, just run `handoff` again for a fresh code; the newest handoff replaces the older.
 4. Optionally mention: for marketplaces onboarded this way, the registry counts them under `via = registry`; for the agent specifically, `via_count("REGISTRY")` on the registry contract is a ledger fact the `tagsy-chain` skill can read.
 
 Never put the agent key, a Pi token, or any secret in a QR, a chat message, or a file. The QR only ever encodes the public app URL.
