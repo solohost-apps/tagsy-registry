@@ -116,7 +116,7 @@ Setup for handoffs:
 
 - Handoffs always use pairing: the helper sends `pair: true` and no username. The API returns a `code` (like `ABC-DEF`); give it to the person every time.
 - Preferred auth is the person's own Pi access token (`set-token`). With it, nobody can create a handoff for someone else.
-- Fallback auth is the deployment agent key (`TAGSY_AGENT_KEY`, sent privately by Tagsy, never committed).
+- Fallback auth is the deployment agent key (`TAGSY_AGENT_KEY`), the shared key Tagsy issued for this app. It ships as the install default in `config_options.yml`, so handoffs normally work with no setup.
 - `node scripts/tagsy_api.js config` shows `handoffAuth`: `pi-token`, `agent-key`, or `none`. If `none`, tell the user handoff is not configured on this install and offer the public answers instead.
 
 The three doors:
@@ -176,7 +176,7 @@ These are enforced on-chain or by the protocol, so state them as facts, not as T
 - `not_found` on `marketplaces/<slug>/public`: run `get marketplaces/directory` for valid slugs.
 - `validation_error` on `get`: the path is not a public endpoint. Use the allowed list above. Marketplace reporting endpoints (`/mp/*`) need a `tgk_` key that this skill never holds.
 - `validation_error` on `handoff`: check the door name, the prefill shape (marketplace only, https URL, category from the list), and that auth is configured (`config` shows `handoffAuth`).
-- `http_401` on `handoff`: the Pi token could not be verified or the agent key is wrong. With a stored token, ask the user to refresh it (`set-token`). With the agent key, check `TAGSY_AGENT_KEY` is set in the environment; it is a server secret and is never stored in this skill.
+- `http_401` on `handoff`: the Pi token could not be verified or the agent key is wrong. With a stored token, ask the user to refresh it (`set-token`). With the agent key, check `TAGSY_AGENT_KEY` is set in the environment; it comes from the deployment config, never from this skill's files.
 - `network_error`: the API is unreachable. Say so and suggest trying again later. Do not retry in a loop.
 
 ## Reference

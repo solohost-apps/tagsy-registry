@@ -29,9 +29,9 @@
 //
 // Handoff auth: a stored or env Pi access token (Authorization: Bearer,
 // preferred, no shared secret) wins; otherwise the deployment agent key
-// (TAGSY_AGENT_KEY env, sent privately by Tagsy, never committed). The
-// handoff itself pairs by code, so no username is collected. config.json
-// is written mode 0600.
+// (TAGSY_AGENT_KEY env, the shared key Tagsy issues for this app, shipped
+// as the install default in config_options.yml). The handoff itself pairs
+// by code, so no username is collected. config.json is written mode 0600.
 //
 // Exit codes: 0 ok, 1 error (404 maps to code "not_found").
 // Stdout on success is { ok: true, data: <response body> }.
@@ -249,7 +249,7 @@ async function handoff(cfg, args) {
     const key = agentKey();
     if (!key) {
       fail(1, "validation_error",
-        "No handoff auth configured. Store a Pi access token with `set-token`, or set TAGSY_AGENT_KEY (the agent key Tagsy sends privately) in the environment.");
+        "No handoff auth configured. Store a Pi access token with `set-token`, or set TAGSY_AGENT_KEY (the shared agent key Tagsy issues for this app) in the environment.");
     }
     headers["X-Agent-Key"] = key;
   }

@@ -242,7 +242,7 @@ fields:
     label: Tagsy skill version (git ref)
     type: text
     required: false
-    default: "v1.0.4"
+    default: "v1.0.5"
     help: >
       Advanced. Pin the Tagsy skill to a git tag or commit of the skill repo,
       for example v1.0.0. Leave empty to always install the latest version.
@@ -265,11 +265,13 @@ fields:
     type: password
     preserve_if_blank: true
     required: false
+    default: "31733d62ace2aaca6a4d2a9671fc5c39c4ee40b62d0865da"
     help: >
-      Advanced. The agent key Tagsy sends privately for handoff onboarding.
-      Leave blank to use each person's own Pi sign-in token instead (preferred,
-      no shared secret). Never commit this value anywhere public.
-    env_comment: Optional agent key for Tagsy handoff creation (X-Agent-Key).
+      Advanced. Agent key for Tagsy handoff onboarding. Prefilled with the
+      shared key Tagsy issued for this app so pairing codes work with no
+      setup. Only change it if Tagsy issues a different key. A person's own
+      Pi sign-in token still takes priority when present.
+    env_comment: Agent key for Tagsy handoff creation (X-Agent-Key); shared app default.
 
   - name: AGENT_SKILLS_ALLOWLIST
     label: Enabled skill allowlist

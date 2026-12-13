@@ -70,9 +70,10 @@ the exact code every install receives.
   Leave empty for the latest.
 - **Tagsy app URL**: the Tagsy app address used during onboarding (testnet
   Pi Browser URL by default).
-- **Tagsy agent key**: advanced, optional. The agent key Tagsy sends
-  privately for handoff onboarding. Leave blank to use each person's own Pi
-  sign-in token instead.
+- **Tagsy agent key**: advanced, optional. The shared agent key Tagsy
+  issued for this app, prefilled so handoff onboarding works with no
+  setup. Only change it if Tagsy issues a different key. A stored Pi
+  sign-in token still takes priority per person.
 - **Default answer language**: locale code for Tagsy answers (default `en`).
 
 ## Using the skills
