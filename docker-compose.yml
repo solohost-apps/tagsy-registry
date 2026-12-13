@@ -153,8 +153,8 @@ services:
               echo "$$SKILL_NAME skill installed"
             fi
           done
-          # Install skill dependencies once (qrcode for tagsy,
-          # @stellar/stellar-sdk for tagsy-chain). node_modules lives on the
+          # Install skill dependencies once (@stellar/stellar-sdk for
+          # tagsy-chain). node_modules lives on the
           # state volume, so this only runs on first install or a dep change.
           if command -v npm >/dev/null 2>&1; then
             for SKILL_NAME in tagsy tagsy-chain; do

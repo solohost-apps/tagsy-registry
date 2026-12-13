@@ -15,7 +15,7 @@
   "matured": "This resource has matured.",
   "testnet": "This data comes from Tagsy testnet.",
   "weight_pending": "This sale's pool weight is pending until the buyer confirms it arrived. Only the buyer can confirm, within 30 days of the sale.",
-  "handoff_scan": "Scan this with your phone and sign in to Tagsy in Pi Browser before {time}. It opens straight on the right screen, already filled in where applicable. Nothing is charged until you tap Pay.",
+  "handoff_scan": "Open the Tagsy app, sign in with Pi before {time}, tap 'Have a code from Tagsy Registry?' and enter {code}. It opens straight on the right screen, already filled in where applicable. Nothing is charged until you tap Pay.",
   "handoff_expired_hint": "That handoff expired or was already used. I can create a fresh one right now; just ask.",
   "buyer_verified": "Buyer-verified and economically secured: buyers confirm what arrived, and every single-actor route to fake weight loses money on the contracts."
 }

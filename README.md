@@ -5,8 +5,8 @@ built on OpenClaw (the same base as SoloClaw) and ships two skills:
 
 - `tagsy` answers questions from the Tagsy public API: producer standing,
   sale verification, buyer confirmations, resource maturity, marketplace
-  registration, the weekly community report, and QR onboarding handoffs for
-  the three Tagsy doors (marketplace, producer, purchases).
+  registration, the weekly community report, and pairing-code onboarding
+  handoffs for the three Tagsy doors (marketplace, producer, purchases).
 - `tagsy-chain` verifies those answers against the three Tagsy contracts
   directly over public Soroban RPC, using Jay's read-only client.
 
@@ -68,8 +68,8 @@ the exact code every install receives.
   currently serves Tagsy testnet.
 - **Tagsy skill version**: optional git tag or commit to pin the skills to.
   Leave empty for the latest.
-- **Tagsy app URL**: the URL the QR code opens for onboarding (testnet Pi
-  Browser URL by default).
+- **Tagsy app URL**: the Tagsy app address used during onboarding (testnet
+  Pi Browser URL by default).
 - **Tagsy agent key**: advanced, optional. The agent key Tagsy sends
   privately for handoff onboarding. Leave blank to use each person's own Pi
   sign-in token instead.
@@ -83,9 +83,9 @@ the chat. Then ask things like "is producer TGP-R5QN-EVZF real?", "did buyers
 confirm it arrived?", "is sale <id> real?", "is this marketplace registered?",
 or "check that against the chain".
 
-For QR onboarding, ask things like "I want to register my marketplace" or
-"I want a Producer ID". The assistant creates a handoff, shows a QR code,
-and you finish in the Tagsy app with Pi sign-in.
+For onboarding, ask things like "I want to register my marketplace" or
+"I want a Producer ID". The assistant creates a handoff and gives you a
+pairing code; you finish in the Tagsy app with Pi sign-in.
 
 The API contract lives in `pi-next/contract/contract-tagsy-testnet-v6-updated/` (Jay's
 OpenAPI spec, smoke test, and chain-read client). Older contract folders are

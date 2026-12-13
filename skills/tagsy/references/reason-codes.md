@@ -13,7 +13,7 @@ layer is planned after the hackathon, so until then phrase statuses with
 | `maturity.stage` values | `stage_seedling`, `stage_sapling`, `stage_young_tree`, `stage_mature_tree` | Resource maturity stages. |
 | `resource.status` values | `growing`, `matured` | Resource lifecycle state. |
 | Sale weight pending buyer confirmation | `weight_pending` | Under v6, an unbound buyer's weight waits for their confirmation (1 to 30 days after the sale). |
-| Handoff QR instruction | `handoff_scan` | Jay's script line for the QR flow; `{time}` is the local expiry clock time from `expiresAt`. |
+| Handoff instruction | `handoff_scan` | The pairing-code instruction line; `{time}` is the local expiry clock time from `expiresAt` and `{code}` is the pairing code. |
 | Expired or used handoff | `handoff_expired_hint` | Offer to create a fresh handoff. |
 | Buyer confirmation system | `buyer_verified` | Say "buyer-verified and economically secured"; never "proven" or "the best". |
 | Deployment | `testnet` | All public data is testnet until mainnet contracts launch. |

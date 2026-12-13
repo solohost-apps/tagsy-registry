@@ -8,7 +8,7 @@
 //
 // Commands:
 //   node tagsy_api.js get <path>              GET a public endpoint
-//   node tagsy_api.js handoff <door>          POST /handoff (QR onboarding)
+//   node tagsy_api.js handoff <door>          POST /handoff (pairing-code onboarding)
 //       doors: marketplace | producer | purchases
 //       options: --prefill '<json>'
 //         marketplace prefill: name, url, appId, category
@@ -24,7 +24,7 @@
 //   node tagsy_api.js token-status            Show whether a token is stored
 //   node tagsy_api.js config                  Show status (never secrets)
 //   node tagsy_api.js set-base <url>          Set the API base URL
-//   node tagsy_api.js set-app-url <url>       Set the Tagsy app URL (QR target)
+//   node tagsy_api.js set-app-url <url>       Set the Tagsy app URL
 //   node tagsy_api.js set-language <lang>
 //
 // Handoff auth: a stored or env Pi access token (Authorization: Bearer,
