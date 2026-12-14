@@ -15,11 +15,11 @@ import { Contract, TransactionBuilder, Account, nativeToScVal, scValToNative, rp
 export const RPC_URL = process.env.TAGSY_RPC_URL || "https://rpc.testnet.minepi.com";
 export const PASSPHRASE = process.env.TAGSY_NETWORK_PASSPHRASE || "Pi Testnet";
 
-/** Testnet, deployed 4 Dec 2026. Always cross-check with GET /api/contract. */
+/** Testnet, deployed 13 Dec 2026. Always cross-check with GET /api/contract. */
 export const CONTRACTS = {
-  split: process.env.TAGSY_SPLIT || "CAI4DXA65UM4QT2WXH2YV54DYU5H52QF7O3FZDSTMK7PFMTHTTN6SEH4",
-  record: process.env.TAGSY_RECORD || "CCU2VTLZD7ZKJCFLPEKSMLMRJU65HW2XKKH2NBPSAZIH23MF35BXJUCU",
-  registry: process.env.TAGSY_REGISTRY || "CAJRZNPPVVMU6NY3NJY2AXVCHMQ5RNQLZVTVKHPAJNGDWYGVVGWKAPB6",
+  split: process.env.TAGSY_SPLIT || "CACGFDWSMHAHW7YRRMJ7PQU3VCEVJHPIJVXERIIV3ULZ7RKDDU5SCAMJ",
+  record: process.env.TAGSY_RECORD || "CAHBHY35AVATO6VTVNY6TYAGGNOTCCN2DU5AY7PBCIDPB32DRBQ73BEK",
+  registry: process.env.TAGSY_REGISTRY || "CDVZWAIW2YWOASAZFXQLWYBXA7B6MBDYWZW3HI7ZDBVIHLNBYSPPKUYQ",
 };
 
 // Any valid account id works as the simulation source; nothing is signed.
