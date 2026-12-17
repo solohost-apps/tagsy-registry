@@ -38,16 +38,20 @@ On every start the gateway container installs `skills/tagsy` and
    `TAGSY_SKILL_REF` is set, it checks out that git tag or commit instead of
    HEAD, so skill updates do not reach installed apps without a reinstall.
 3. If a skill has a `package.json`, the startup runs `npm install` once and
-   caches `node_modules` on the state volume (`qrcode` for `tagsy`,
-   `@stellar/stellar-sdk` for `tagsy-chain`).
+   caches `node_modules` on the state volume (`@stellar/stellar-sdk` for
+   `tagsy-chain`).
 4. If neither works, the app still boots; only the skills are missing.
 
 ### Releasing skill updates
 
-When anything under `skills/` changes, bump `TAGSY_SKILL_REF` in
-`config_options.yml` to the new tag, commit everything, create the tag on
-that commit, and push both. This keeps installs reproducible: the ref pins
-the exact code every install receives.
+The default `TAGSY_SKILL_REF` is empty, so installs track `main` HEAD and
+pick up skill changes on the next restart automatically. When anything
+under `skills/` changes, commit it, create a git tag for the release (for
+example `v1.0.7`), bump `metadata.version` in each changed `SKILL.md` to
+match, and push both. Tags stay as named restore points and keep the
+skill's reported version aligned with `agentSkill.version` in the Tagsy
+API. Only bump the `TAGSY_SKILL_REF` default if you deliberately want new
+installs pinned to a release.
 
 ## Install in Pi Desktop
 

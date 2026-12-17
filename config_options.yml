@@ -242,12 +242,11 @@ fields:
     label: Tagsy skill version (git ref)
     type: text
     required: false
-    default: "v1.0.6"
+    default: ""
     help: >
-      Advanced. Pin the Tagsy skill to a git tag or commit of the skill repo,
-      for example v1.0.0. Leave empty to always install the latest version.
-      Pinning stops skill updates from reaching installed apps without a
-      reinstall.
+      Advanced. Leave empty (the default) to always install the latest skill
+      version on restart. Set a git tag or commit, for example v1.0.7, only
+      to pin a specific release.
     env_comment: Optional git ref (tag or commit) checked out after cloning the skill repo.
 
   - name: TAGSY_APP_URL
