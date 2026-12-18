@@ -2,7 +2,7 @@
 name: tagsy
 description: Answer questions about Tagsy producers, sales, resources, and marketplaces from public, ledger-verified data, and run pairing-code onboarding handoffs for the three Tagsy doors (marketplace, producer, purchases). Use when the user asks about TAGC, a Producer ID, whether a sale or product is real, buyer confirmations, how close a resource is to maturing, producer standing, the weekly community feed, marketplace registration, or wants to register or confirm something in the Tagsy app. Read-only; no keys, no wallets, no sign-in.
 metadata:
-  version: "1.0.7"
+  version: "1.0.8"
   openclaw:
     requires:
       bins: [node]
@@ -18,14 +18,14 @@ Rule between the parts: this skill asks, Tagsy decides, the ledger confirms. Nev
 
 ## Version check (once per session)
 
-This skill is version **1.0.7** (`metadata.version` above). Tagsy publishes the current version, so users on an older install find out without anyone telling them.
+This skill is version **1.0.8** (`metadata.version` above). Tagsy publishes the current version, so users on an older install find out without anyone telling them.
 
 - On the first request of a session, before answering, run `get spec` and read `agentSkill` (`version`, `minVersion`, `update`). Do this once per session, not on every reply.
 - Same or newer than `agentSkill.version`: say nothing about versions.
-- Older than `agentSkill.version` but not below `minVersion`: answer normally, and put one line before the answer: "A newer Tagsy skill (<version>) is out; you're on 1.0.7. <update>". Only once per session.
+- Older than `agentSkill.version` but not below `minVersion`: answer normally, and put one line before the answer: "A newer Tagsy skill (<version>) is out; you're on 1.0.8. <update>". Only once per session.
 - Below `agentSkill.minVersion`: lookups still work, with the same one-line notice. Do not create handoffs (any door): say "This needs the latest Tagsy skill. <update> Then ask me again." Old instructions could send someone to the wrong place or the wrong amount.
 - If `get spec` fails or has no `agentSkill`, skip the check silently and carry on. A version check never blocks an answer.
-- Compare versions number by number, ignoring a leading `v` (v1.0.7 = 1.0.7; 1.0.10 is newer than 1.0.9).
+- Compare versions number by number, ignoring a leading `v` (v1.0.8 = 1.0.8; 1.0.10 is newer than 1.0.9).
 
 ## Fresh answers only
 
@@ -47,7 +47,7 @@ There is no account linking and no sign-in to this skill. The public API is open
 All commands run from this skill's directory. Use `node`, not `python`.
 
 - `node scripts/tagsy_api.js get <path>`: GET a public endpoint.
-- `node scripts/tagsy_api.js handoff <door> [--prefill '<json>']`: create an onboarding handoff. Doors: `marketplace` (prefill: name, url, appId, category), `producer` (prefill: products, up to 10), `purchases` (no prefill). Returns a pairing `code` to give the person.
+- `node scripts/tagsy_api.js handoff <door> [--prefill '<json>']`: create an onboarding handoff. Doors: `marketplace` (prefill: name, url, appId, category, regions), `producer` (prefill: products, up to 10), `purchases` (no prefill). Returns a pairing `code` to give the person.
 - `node scripts/tagsy_api.js pid` / `set-pid <pid>` / `clear-pid`: manage the stored Producer ID.
 - `node scripts/tagsy_api.js set-token <token>` / `clear-token` / `token-status`: manage a stored Pi access token.
 - `node scripts/tagsy_api.js config` / `set-base <url>` / `set-app-url <url>` / `set-language <lang>`.
@@ -135,7 +135,7 @@ Setup for handoffs:
 
 The three doors:
 
-- **marketplace**: "I run a Pi app and want to sell producers' goods." Ask for the marketplace name, appId, and category (`food`, `crafts`, `digital`, `services`, `general`) if the user wants them prefilled, and always ask for the app's real https URL. Tagsy now asks the person to prove they control the domain by serving a small file at `https://<host>/.well-known/tagsy.txt` before the registration payment, so mention that up front ("you'll need to put a small file on your app's domain"). Then `handoff marketplace --prefill '{"name":"...","url":"https://...","appId":"...","category":"..."}'`. The app opens the register sheet with the agreement shown; one payment of `registry.feePi` π (from `get contract`) registers it after the domain check. If `get contract` has no `registry`, registration isn't open on this network: say so instead of creating the handoff.
+- **marketplace**: "I run a Pi app and want to sell producers' goods." Ask for the marketplace name, appId, and category (`food`, `crafts`, `digital`, `services`, `general`) if the user wants them prefilled, and always ask for the app's real https URL. Also ask where the marketplace's buyers are: up to 5 countries, or worldwide. Send them as `regions`, a list of ISO 3166 two-letter codes (Germany → `DE`, Nigeria → `NG`); for worldwide, leave `regions` out. If a country name is ambiguous, ask instead of guessing. Explain why in one line: Tagsy uses it to show marketplaces the Spotlight products that sell where their buyers are, and the operator can change it later in Tagsy. Tagsy now asks the person to prove they control the domain by serving a small file at `https://<host>/.well-known/tagsy.txt` before the registration payment, so mention that up front ("you'll need to put a small file on your app's domain"). Then `handoff marketplace --prefill '{"name":"...","url":"https://...","appId":"...","category":"...","regions":["DE","NG"]}'`. The app opens the register sheet with the agreement shown; one payment of `registry.feePi` π (from `get contract`) registers it after the domain check. If `get contract` has no `registry`, registration isn't open on this network: say so instead of creating the handoff.
 - **producer**: "I make things and want a Producer ID." Offer to prepare their products. If the person gives their PID, fetch `get verify/<pid>` and build the prefill from its `products` list (`name`, `resource.key` as `rootKey`, `productType.name` as `type`, `sku`) instead of asking. Otherwise ask what they sell (up to 10), each with a name, the resource it belongs under (`rootKey` from `get resources`, matched to the user's words), the product type name exactly as `get resources/<key>` lists it, and an optional SKU. Pass them as `handoff producer --prefill '{"products":[{"name":"...","rootKey":"...","type":"...","sku":"..."}]}'`. Prepared products appear on the person's Producer ID screen with one "Add" button; Tagsy validates each one there (resource, product type, free slots) and nothing is listed until they tap. Without products, plain `handoff producer` still works. The app opens the Producer ID page; one tap binds the PID to their wallet and Pi identity. Free.
 - **purchases**: "I bought something, is it real?" or "I want to confirm my purchase." `handoff purchases`. The app opens My purchases; one tap per purchase confirms it arrived and was as listed.
 
@@ -189,7 +189,7 @@ These are enforced on-chain or by the protocol, so state them as facts, not as T
 - `not_found` on `sales/<id>/verify` or `pids/<pid>/confirms`: the id or PID is wrong, or Tagsy has no record of it.
 - `not_found` on `marketplaces/<slug>/public`: run `get marketplaces/directory` for valid slugs.
 - `validation_error` on `get`: the path is not a public endpoint. Use the allowed list above. Marketplace reporting endpoints (`/mp/*`) need a `tgk_` key that this skill never holds.
-- `validation_error` on `handoff`: check the door name, the prefill shape (marketplace only, https URL, category from the list), and that auth is configured (`config` shows `handoffAuth`).
+- `validation_error` on `handoff`: check the door name, the prefill shape (marketplace only, https URL, category from the list, regions as up to 5 two-letter country codes), and that auth is configured (`config` shows `handoffAuth`).
 - `http_401` on `handoff`: the Pi token could not be verified or the agent key is wrong. With a stored token, ask the user to refresh it (`set-token`). With the agent key, check `TAGSY_AGENT_KEY` is set in the environment; it comes from the deployment config, never from this skill's files.
 - `network_error`: the API is unreachable. Say so and suggest trying again later. Do not retry in a loop.
 

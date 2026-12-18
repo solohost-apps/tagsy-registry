@@ -11,7 +11,7 @@
 //   node tagsy_api.js handoff <door>          POST /handoff (pairing-code onboarding)
 //       doors: marketplace | producer | purchases
 //       options: --prefill '<json>'
-//         marketplace prefill: name, url, appId, category
+//         marketplace prefill: name, url, appId, category, regions
 //         producer prefill: products (up to 10 of {name, rootKey, type, sku?})
 //       Handoffs use pairing: the API returns a short code (like ABC-DEF)
 //       that the person enters in Tagsy under "Have a code from Tagsy
@@ -62,7 +62,7 @@ const PUBLIC_GET = new RegExp(
 
 const PID_RE = /^TGP-[0-9A-Z]{4}-[0-9A-Z]{4}$/i;
 const DOORS = ["marketplace", "producer", "purchases"];
-const PREFILL_KEYS = ["name", "url", "appId", "category"];
+const PREFILL_KEYS = ["name", "url", "appId", "category", "regions"];
 const CATEGORIES = ["food", "crafts", "digital", "services", "general"];
 
 function configPath() {
@@ -234,6 +234,13 @@ async function handoff(cfg, args) {
       }
       if (clean.name !== undefined && String(clean.name).length > 60) {
         fail(1, "validation_error", "prefill.name is limited to 60 characters");
+      }
+      if (clean.regions !== undefined) {
+        if (!Array.isArray(clean.regions) || clean.regions.length === 0 || clean.regions.length > 5
+            || !clean.regions.every((r) => typeof r === "string" && /^[A-Za-z]{2}$/.test(r))) {
+          fail(1, "validation_error", "prefill.regions must be an array of up to 5 two-letter country codes, e.g. [\"DE\",\"NG\"]");
+        }
+        clean.regions = clean.regions.map((r) => r.toUpperCase());
       }
       body.prefill = clean;
     } else {
