@@ -1,0 +1,21 @@
+{
+  "verified": "Verificado con el libro mayor de Pi.",
+  "verified_sale": "Esta venta se verificó con el libro mayor de Pi.",
+  "sale_on_chain": "La venta registrada coincide con el libro mayor de Pi.",
+  "sale_archived": "Esta venta es anterior al periodo de retención del RPC. Se comprobó con el archivo del evento de Tagsy, no con datos en vivo de la cadena.",
+  "sale_mismatch": "El registro de Tagsy y el libro mayor de Pi no coinciden en esta venta. Los campos distintos aparecen arriba.",
+  "sale_not_found": "Esta venta no está en el RPC de Pi ni en el archivo de Tagsy.",
+  "settled_on_previous_version": "Esta venta se liquidó en una versión anterior del contrato. Sigue siendo verificable, pero las ventas nuevas se liquidan en el contrato actual.",
+  "not_on_rpc": "No se encontró en el RPC de Pi. Puede ser anterior al periodo de retención del RPC, lo que no significa que no sea real. El registro de Tagsy es la fuente de los datos más antiguos.",
+  "stage_seedling": "Etapa de semilla: el recurso acaba de empezar.",
+  "stage_sapling": "Etapa de brote: el recurso está creciendo.",
+  "stage_young_tree": "Etapa de árbol joven: el recurso está bien establecido.",
+  "stage_mature_tree": "Etapa de árbol maduro: el recurso alcanzó la madurez.",
+  "growing": "Este recurso todavía está creciendo hacia la madurez.",
+  "matured": "Este recurso ha madurado.",
+  "testnet": "Estos datos vienen de Tagsy testnet.",
+  "weight_pending": "El peso en el fondo de esta venta queda pendiente hasta que el comprador confirme que llegó. Solo el comprador puede confirmarlo, dentro de los 30 días posteriores a la venta.",
+  "handoff_scan": "Abre la app de Tagsy, inicia sesión con Pi antes de las {time}, toca '¿Tienes un código de Tagsy Registry?' e introduce {code}. Se abre directamente en la pantalla correcta, ya rellenada cuando corresponde. No se cobra nada hasta que toques Pagar.",
+  "handoff_expired_hint": "Ese traspaso caducó o ya se usó. Puedo crear uno nuevo ahora mismo; solo pídelo.",
+  "buyer_verified": "Verificado por compradores y asegurado económicamente: los compradores confirman lo que llegó, y cualquier forma de inflar el peso en solitario pierde dinero en los contratos."
+}

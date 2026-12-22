@@ -1,0 +1,21 @@
+{
+  "verified": "Diverifikasi terhadap buku besar Pi.",
+  "verified_sale": "Penjualan ini diverifikasi terhadap buku besar Pi.",
+  "sale_on_chain": "Penjualan yang tercatat cocok dengan buku besar Pi.",
+  "sale_archived": "Penjualan ini lebih lama dari masa simpan RPC. Ia dicocokkan dengan arsip peristiwa milik Tagsy, bukan data chain langsung.",
+  "sale_mismatch": "Catatan Tagsy dan buku besar Pi berbeda untuk penjualan ini. Kolom yang berbeda tercantum di atas.",
+  "sale_not_found": "Penjualan ini tidak ada di Pi RPC dan tidak ada di arsip Tagsy.",
+  "settled_on_previous_version": "Penjualan ini diselesaikan pada versi kontrak sebelumnya. Tetap bisa diverifikasi, tetapi penjualan baru diselesaikan pada kontrak saat ini.",
+  "not_on_rpc": "Ini tidak ditemukan di Pi RPC. Mungkin lebih lama dari masa simpan RPC, dan itu tidak berarti tidak nyata. Catatan Tagsy sendiri adalah sumber untuk data lama.",
+  "stage_seedling": "Tahap bibit: sumber daya baru dimulai.",
+  "stage_sapling": "Tahap anakan: sumber daya sedang tumbuh.",
+  "stage_young_tree": "Tahap pohon muda: sumber daya sudah mapan.",
+  "stage_mature_tree": "Tahap pohon dewasa: sumber daya sudah matang.",
+  "growing": "Sumber daya ini masih tumbuh menuju kematangan.",
+  "matured": "Sumber daya ini sudah matang.",
+  "testnet": "Data ini berasal dari Tagsy testnet.",
+  "weight_pending": "Bobot pool penjualan ini tertunda sampai pembeli mengonfirmasi barangnya sampai. Hanya pembeli yang bisa mengonfirmasi, dalam 30 hari sejak penjualan.",
+  "handoff_scan": "Buka aplikasi Tagsy, masuk dengan Pi sebelum {time}, ketuk 'Punya kode dari Tagsy Registry?' dan masukkan {code}. Aplikasi langsung membuka layar yang tepat, sudah terisi bila ada. Tidak ada biaya sampai Anda mengetuk Bayar.",
+  "handoff_expired_hint": "Handoff itu sudah kedaluwarsa atau sudah dipakai. Saya bisa membuat yang baru sekarang; tinggal minta.",
+  "buyer_verified": "Diverifikasi pembeli dan aman secara ekonomi: pembeli mengonfirmasi apa yang sampai, dan setiap cara satu pihak membuat bobot palsu merugi di kontrak."
+}

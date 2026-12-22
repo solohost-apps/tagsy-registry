@@ -1,0 +1,21 @@
+{
+  "verified": "Vérifié sur le registre Pi.",
+  "verified_sale": "Cette vente a été vérifiée sur le registre Pi.",
+  "sale_on_chain": "La vente enregistrée correspond au registre Pi.",
+  "sale_archived": "Cette vente est plus ancienne que la période de conservation du RPC. Elle a été comparée à l'archive de l'événement chez Tagsy, pas aux données en direct de la chaîne.",
+  "sale_mismatch": "Le registre de Tagsy et le registre Pi divergent sur cette vente. Les champs différents sont listés ci-dessus.",
+  "sale_not_found": "Cette vente n'est ni sur le RPC Pi ni dans l'archive de Tagsy.",
+  "settled_on_previous_version": "Cette vente a été réglée sur une version précédente du contrat. Elle reste vérifiable, mais les nouvelles ventes se règlent sur le contrat actuel.",
+  "not_on_rpc": "Introuvable sur le RPC Pi. Elle est peut-être plus ancienne que la période de conservation du RPC, ce qui ne veut pas dire qu'elle n'est pas réelle. Le registre de Tagsy fait foi pour les données plus anciennes.",
+  "stage_seedling": "Stade de graine : la ressource démarre tout juste.",
+  "stage_sapling": "Stade de jeune pousse : la ressource grandit.",
+  "stage_young_tree": "Stade de jeune arbre : la ressource est bien établie.",
+  "stage_mature_tree": "Stade d'arbre mature : la ressource a atteint la maturité.",
+  "growing": "Cette ressource grandit encore vers la maturité.",
+  "matured": "Cette ressource a atteint la maturité.",
+  "testnet": "Ces données viennent de Tagsy testnet.",
+  "weight_pending": "Le poids de cette vente dans le fonds est en attente jusqu'à ce que l'acheteur confirme la réception. Seul l'acheteur peut confirmer, dans les 30 jours suivant la vente.",
+  "handoff_scan": "Ouvrez l'app Tagsy, connectez-vous avec Pi avant {time}, touchez « Un code de Tagsy Registry ? » et saisissez {code}. Elle s'ouvre directement sur le bon écran, déjà rempli le cas échéant. Rien n'est facturé avant que vous touchiez Payer.",
+  "handoff_expired_hint": "Ce transfert a expiré ou a déjà été utilisé. Je peux en créer un nouveau tout de suite ; il suffit de demander.",
+  "buyer_verified": "Vérifié par les acheteurs et sécurisé économiquement : les acheteurs confirment ce qui est arrivé, et toute façon de gonfler le poids seul fait perdre de l'argent sur les contrats."
+}

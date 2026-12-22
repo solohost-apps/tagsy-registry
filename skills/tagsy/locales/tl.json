@@ -1,0 +1,21 @@
+{
+  "verified": "Na-verify laban sa Pi ledger.",
+  "verified_sale": "Na-verify ang bentang ito laban sa Pi ledger.",
+  "sale_on_chain": "Tugma sa Pi ledger ang naitalang benta.",
+  "sale_archived": "Mas luma ang bentang ito kaysa sa retention window ng RPC. Itinugma ito sa archive ng Tagsy ng event, hindi sa live na chain data.",
+  "sale_mismatch": "Hindi magkatugma ang tala ng Tagsy at ang Pi ledger sa bentang ito. Nakalista sa itaas ang magkaibang field.",
+  "sale_not_found": "Wala ang bentang ito sa Pi RPC at wala rin sa archive ng Tagsy.",
+  "settled_on_previous_version": "Na-settle ang bentang ito sa naunang bersyon ng contract. Nabe-verify pa rin ito, pero ang mga bagong benta ay na-settle sa kasalukuyang contract.",
+  "not_on_rpc": "Hindi ito nakita sa Pi RPC. Maaaring mas luma ito kaysa sa retention window ng RPC, at hindi ibig sabihin na hindi ito totoo. Ang sariling tala ng Tagsy ang pinagmulan ng mas lumang data.",
+  "stage_seedling": "Yugto ng binhi: nagsisimula pa lang ang resource.",
+  "stage_sapling": "Yugto ng punla: lumalaki ang resource.",
+  "stage_young_tree": "Yugto ng batang puno: matatag na ang resource.",
+  "stage_mature_tree": "Yugto ng hinog na puno: nag-mature na ang resource.",
+  "growing": "Lumalaki pa ang resource na ito papunta sa maturity.",
+  "matured": "Nag-mature na ang resource na ito.",
+  "testnet": "Galing ang data na ito sa Tagsy testnet.",
+  "weight_pending": "Nakabinbin ang pool weight ng bentang ito hanggang kumpirmahin ng mamimili na dumating ito. Ang mamimili lang ang makakapagkumpirma, sa loob ng 30 araw mula sa benta.",
+  "handoff_scan": "Buksan ang Tagsy app, mag-sign in gamit ang Pi bago mag-{time}, i-tap ang 'May code ka mula sa Tagsy Registry?' at ilagay ang {code}. Diretso itong bubukas sa tamang screen, may laman na kung naaangkop. Walang sisingilin hangga't hindi mo tina-tap ang Pay.",
+  "handoff_expired_hint": "Nag-expire na o nagamit na ang handoff na iyon. Makakagawa ako ng bago ngayon din; sabihin mo lang.",
+  "buyer_verified": "Beripikado ng mamimili at ligtas sa ekonomiya: kinukumpirma ng mga mamimili ang dumating, at bawat paraan ng iisang tao para gumawa ng pekeng weight ay nalulugi sa mga contract."
+}

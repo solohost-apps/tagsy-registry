@@ -1,0 +1,21 @@
+{
+  "verified": "Disahkan dengan lejar Pi.",
+  "verified_sale": "Jualan ini disahkan dengan lejar Pi.",
+  "sale_on_chain": "Jualan yang direkodkan sepadan dengan lejar Pi.",
+  "sale_archived": "Jualan ini lebih lama daripada tempoh simpanan RPC. Ia dipadankan dengan arkib peristiwa Tagsy, bukan data rantaian langsung.",
+  "sale_mismatch": "Rekod Tagsy dan lejar Pi tidak sepadan bagi jualan ini. Medan yang berbeza disenaraikan di atas.",
+  "sale_not_found": "Jualan ini tiada di Pi RPC dan tiada dalam arkib Tagsy.",
+  "settled_on_previous_version": "Jualan ini diselesaikan pada versi kontrak terdahulu. Ia masih boleh disahkan, tetapi jualan baharu diselesaikan pada kontrak semasa.",
+  "not_on_rpc": "Ini tidak ditemui di Pi RPC. Ia mungkin lebih lama daripada tempoh simpanan RPC, dan itu tidak bermakna ia tidak sahih. Rekod Tagsy sendiri ialah sumber bagi data lama.",
+  "stage_seedling": "Peringkat benih: sumber baru bermula.",
+  "stage_sapling": "Peringkat anak pokok: sumber sedang berkembang.",
+  "stage_young_tree": "Peringkat pokok muda: sumber sudah kukuh.",
+  "stage_mature_tree": "Peringkat pokok matang: sumber telah matang.",
+  "growing": "Sumber ini masih berkembang ke arah matang.",
+  "matured": "Sumber ini telah matang.",
+  "testnet": "Data ini daripada Tagsy testnet.",
+  "weight_pending": "Berat pool jualan ini tertangguh sehingga pembeli mengesahkan barang sampai. Hanya pembeli boleh mengesahkan, dalam tempoh 30 hari selepas jualan.",
+  "handoff_scan": "Buka aplikasi Tagsy, log masuk dengan Pi sebelum {time}, ketik 'Ada kod daripada Tagsy Registry?' dan masukkan {code}. Ia terus membuka skrin yang betul, sudah diisi jika berkenaan. Tiada caj sehingga anda mengetik Bayar.",
+  "handoff_expired_hint": "Serahan itu telah tamat tempoh atau sudah digunakan. Saya boleh buat yang baharu sekarang; minta sahaja.",
+  "buyer_verified": "Disahkan pembeli dan terjamin dari segi ekonomi: pembeli mengesahkan apa yang sampai, dan setiap cara seorang diri mencipta berat palsu akan rugi pada kontrak."
+}

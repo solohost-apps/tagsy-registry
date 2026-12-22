@@ -1,0 +1,21 @@
+{
+  "verified": "Verificado no livro-razão da Pi.",
+  "verified_sale": "Esta venda foi verificada no livro-razão da Pi.",
+  "sale_on_chain": "A venda registrada corresponde ao livro-razão da Pi.",
+  "sale_archived": "Esta venda é mais antiga que o período de retenção do RPC. Foi conferida com o arquivo do evento do Tagsy, não com dados ao vivo da cadeia.",
+  "sale_mismatch": "O registro do Tagsy e o livro-razão da Pi divergem nesta venda. Os campos diferentes estão listados acima.",
+  "sale_not_found": "Esta venda não está no RPC da Pi nem no arquivo do Tagsy.",
+  "settled_on_previous_version": "Esta venda foi liquidada numa versão anterior do contrato. Continua verificável, mas as vendas novas são liquidadas no contrato atual.",
+  "not_on_rpc": "Não foi encontrado no RPC da Pi. Pode ser mais antigo que o período de retenção do RPC, o que não significa que não seja real. O registro do próprio Tagsy é a fonte dos dados mais antigos.",
+  "stage_seedling": "Fase de semente: o recurso está começando.",
+  "stage_sapling": "Fase de muda: o recurso está crescendo.",
+  "stage_young_tree": "Fase de árvore jovem: o recurso está bem estabelecido.",
+  "stage_mature_tree": "Fase de árvore madura: o recurso atingiu a maturidade.",
+  "growing": "Este recurso ainda está crescendo rumo à maturidade.",
+  "matured": "Este recurso amadureceu.",
+  "testnet": "Estes dados vêm do Tagsy testnet.",
+  "weight_pending": "O peso no fundo desta venda fica pendente até o comprador confirmar que chegou. Só o comprador pode confirmar, em até 30 dias após a venda.",
+  "handoff_scan": "Abra o app Tagsy, entre com a Pi antes de {time}, toque em 'Tem um código do Tagsy Registry?' e digite {code}. Ele abre direto na tela certa, já preenchida quando for o caso. Nada é cobrado até você tocar em Pagar.",
+  "handoff_expired_hint": "Esse repasse expirou ou já foi usado. Posso criar um novo agora mesmo; é só pedir.",
+  "buyer_verified": "Verificado por compradores e protegido economicamente: os compradores confirmam o que chegou, e qualquer forma de um único participante inflar o peso perde dinheiro nos contratos."
+}

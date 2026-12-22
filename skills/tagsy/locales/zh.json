@@ -1,0 +1,21 @@
+{
+  "verified": "已对照 Pi 账本验证。",
+  "verified_sale": "这笔销售已对照 Pi 账本验证。",
+  "sale_on_chain": "记录的销售与 Pi 账本一致。",
+  "sale_archived": "这笔销售早于 RPC 保留期限。它是对照 Tagsy 的事件存档核对的，而非链上实时数据。",
+  "sale_mismatch": "Tagsy 的记录与 Pi 账本在这笔销售上不一致。不同的字段列在上方。",
+  "sale_not_found": "这笔销售既不在 Pi RPC 上，也不在 Tagsy 的存档中。",
+  "settled_on_previous_version": "这笔销售在旧版合约上结算。它仍可验证，但新的销售在当前合约上结算。",
+  "not_on_rpc": "在 Pi RPC 上未找到。它可能早于 RPC 保留期限，这并不意味着它不真实。较旧的数据以 Tagsy 自己的记录为准。",
+  "stage_seedling": "种子阶段：资源刚刚起步。",
+  "stage_sapling": "幼苗阶段：资源正在成长。",
+  "stage_young_tree": "小树阶段：资源已经站稳。",
+  "stage_mature_tree": "成年树阶段：资源已成熟。",
+  "growing": "该资源仍在向成熟成长。",
+  "matured": "该资源已成熟。",
+  "testnet": "此数据来自 Tagsy testnet。",
+  "weight_pending": "这笔销售的资源池权重在买家确认收货前处于待定状态。只有买家可以确认，期限为销售后 30 天内。",
+  "handoff_scan": "打开 Tagsy 应用，在 {time} 前用 Pi 登录，点按“有来自 Tagsy Registry 的代码？”并输入 {code}。它会直接打开正确的页面，适用时已预先填好。在你点按支付之前不会收取任何费用。",
+  "handoff_expired_hint": "该交接已过期或已被使用。我现在就可以生成一个新的，告诉我即可。",
+  "buyer_verified": "买家验证且有经济保障：买家确认收到的货物，任何单方伪造权重的方式都会在合约上亏钱。"
+}

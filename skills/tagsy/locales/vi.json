@@ -1,0 +1,21 @@
+{
+  "verified": "Đã xác minh với sổ cái Pi.",
+  "verified_sale": "Giao dịch này đã được xác minh với sổ cái Pi.",
+  "sale_on_chain": "Giao dịch được ghi nhận khớp với sổ cái Pi.",
+  "sale_archived": "Giao dịch này cũ hơn thời hạn lưu trữ của RPC. Nó được đối chiếu với bản lưu trữ sự kiện của Tagsy, không phải dữ liệu chuỗi trực tiếp.",
+  "sale_mismatch": "Bản ghi của Tagsy và sổ cái Pi không khớp về giao dịch này. Các trường khác nhau được liệt kê ở trên.",
+  "sale_not_found": "Giao dịch này không có trên Pi RPC và không có trong bản lưu trữ của Tagsy.",
+  "settled_on_previous_version": "Giao dịch này được thanh toán trên một phiên bản hợp đồng trước. Nó vẫn có thể xác minh, nhưng giao dịch mới được thanh toán trên hợp đồng hiện tại.",
+  "not_on_rpc": "Không tìm thấy trên Pi RPC. Có thể nó cũ hơn thời hạn lưu trữ của RPC, điều đó không có nghĩa là nó không có thật. Bản ghi của Tagsy là nguồn cho dữ liệu cũ hơn.",
+  "stage_seedling": "Giai đoạn mầm: tài nguyên vừa bắt đầu.",
+  "stage_sapling": "Giai đoạn cây non: tài nguyên đang phát triển.",
+  "stage_young_tree": "Giai đoạn cây trẻ: tài nguyên đã vững vàng.",
+  "stage_mature_tree": "Giai đoạn cây trưởng thành: tài nguyên đã trưởng thành.",
+  "growing": "Tài nguyên này vẫn đang phát triển tới trưởng thành.",
+  "matured": "Tài nguyên này đã trưởng thành.",
+  "testnet": "Dữ liệu này từ Tagsy testnet.",
+  "weight_pending": "Trọng số quỹ của giao dịch này đang chờ cho đến khi người mua xác nhận đã nhận hàng. Chỉ người mua mới có thể xác nhận, trong vòng 30 ngày kể từ giao dịch.",
+  "handoff_scan": "Mở ứng dụng Tagsy, đăng nhập bằng Pi trước {time}, chạm 'Có mã từ Tagsy Registry?' và nhập {code}. Ứng dụng mở thẳng đúng màn hình, đã điền sẵn nếu có. Không bị tính phí cho đến khi bạn chạm Thanh toán.",
+  "handoff_expired_hint": "Lượt chuyển giao đó đã hết hạn hoặc đã được dùng. Tôi có thể tạo một mã mới ngay; bạn chỉ cần hỏi.",
+  "buyer_verified": "Được người mua xác minh và được bảo đảm về kinh tế: người mua xác nhận những gì đã nhận, và mọi cách một mình tạo trọng số giả đều bị lỗ trên các hợp đồng."
+}
