@@ -7,6 +7,9 @@
 // { ok: false, error: "message" } with an HTTP error status.
 //
 // Commands:
+//   Every command accepts --net testnet|mainnet (default testnet) to pick
+//   the Tagsy network for that call. An explicit --net uses the canonical
+//   URLs for that network; without it, a stored or env base/app URL wins.
 //   node tagsy_api.js get <path>              GET a public endpoint
 //   node tagsy_api.js handoff <door>          POST /handoff (pairing-code onboarding)
 //       doors: marketplace | producer | purchases
@@ -41,8 +44,23 @@ const fs = require("fs");
 const path = require("path");
 const os = require("os");
 
-const DEFAULT_BASE = "https://app.tagsy.org/api";
-const DEFAULT_APP_URL = "https://tagsy4986.pinet.com";
+// Tagsy runs two networks. Every command takes --net testnet|mainnet
+// (default testnet) to pick the API and app pair for that one call. An
+// explicit --net always uses the canonical URLs below; without it, a
+// configured baseUrl/appUrl (set-base, set-app-url, or the env vars)
+// still wins, which keeps custom deployments working.
+const NETWORKS = {
+  testnet: {
+    base: "https://tagsy-backend-test-1071227648010.europe-west1.run.app/api",
+    app: "https://app.tagsy.org",
+  },
+  mainnet: {
+    base: "https://tagsy-backend-1071227648010.europe-west1.run.app/api",
+    app: "https://tagsy7445.pinet.com",
+  },
+};
+let ACTIVE_NET = "testnet";
+let NET_EXPLICIT = false;
 
 // Only these public paths may be fetched. Marketplace write paths (/mp/*)
 // need a tgk_ key that must never live in this skill, so they are refused.
@@ -86,11 +104,13 @@ function saveConfig(cfg) {
 }
 
 function baseUrl(cfg) {
-  return (cfg.baseUrl || process.env.TAGSY_API_BASE || DEFAULT_BASE).replace(/\/+$/, "");
+  if (NET_EXPLICIT) return NETWORKS[ACTIVE_NET].base;
+  return (cfg.baseUrl || process.env.TAGSY_API_BASE || NETWORKS[ACTIVE_NET].base).replace(/\/+$/, "");
 }
 
 function appUrl(cfg) {
-  return (cfg.appUrl || process.env.TAGSY_APP_URL || DEFAULT_APP_URL).replace(/\/+$/, "");
+  if (NET_EXPLICIT) return NETWORKS[ACTIVE_NET].app;
+  return (cfg.appUrl || process.env.TAGSY_APP_URL || NETWORKS[ACTIVE_NET].app).replace(/\/+$/, "");
 }
 
 function piToken(cfg) {
@@ -143,6 +163,36 @@ function requireArg(args, usage) {
   const v = args[0];
   if (!v) fail(1, "validation_error", `Usage: ${usage}`);
   return v;
+}
+
+// Pull --net <name> or --net=<name> out of argv wherever it appears, so
+// every command accepts it. Returns the remaining args.
+function extractNet(argv) {
+  const rest = [];
+  let net = null;
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === "--net") {
+      const v = argv[i + 1];
+      if (v === undefined || v.startsWith("--")) {
+        fail(1, "validation_error", "--net needs a value: testnet or mainnet");
+      }
+      net = v;
+      i++;
+    } else if (a.startsWith("--net=")) {
+      net = a.slice("--net=".length);
+    } else {
+      rest.push(a);
+    }
+  }
+  if (net !== null) {
+    if (!NETWORKS[net]) {
+      fail(1, "validation_error", `Unknown network "${net}". Networks: testnet, mainnet`);
+    }
+    NET_EXPLICIT = true;
+  }
+  ACTIVE_NET = net || "testnet";
+  return rest;
 }
 
 // Flags of the form --name value or --name=value collected from args.
@@ -262,11 +312,12 @@ async function handoff(cfg, args) {
   }
 
   const data = await apiRequest(cfg, "POST", "handoff", body, headers);
-  console.log(JSON.stringify({ ok: true, data: Object.assign({ appUrl: appUrl(cfg) }, data) }));
+  console.log(JSON.stringify({ ok: true, data: Object.assign({ appUrl: appUrl(cfg), network: ACTIVE_NET }, data) }));
 }
 
 async function main() {
-  const [cmd, ...args] = process.argv.slice(2);
+  const argv = extractNet(process.argv.slice(2));
+  const [cmd, ...args] = argv;
   const cfg = loadConfig();
 
   switch (cmd) {
@@ -329,8 +380,10 @@ async function main() {
       console.log(JSON.stringify({
         ok: true,
         data: {
+          net: ACTIVE_NET,
           baseUrl: baseUrl(cfg),
           appUrl: appUrl(cfg),
+          networks: NETWORKS,
           language: cfg.language || "en",
           pid: cfg.pid || null,
           piTokenSet: !!piToken(cfg),

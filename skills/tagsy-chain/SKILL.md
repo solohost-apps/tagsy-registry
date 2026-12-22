@@ -2,7 +2,7 @@
 name: tagsy-chain
 description: Verify Tagsy API answers by reading the Tagsy Soroban contracts directly over public RPC. Use when the user wants proof rather than a report, asks "is this really on the ledger", wants an independent check of a producer's standing, a sale, buyer confirmations, or a marketplace's registration, or when the tagsy skill's answer should be audited. Read-only simulated reads; no keys, no wallets, no sign-in, no writes ever.
 metadata:
-  version: "1.0.8"
+  version: "1.0.9"
   openclaw:
     requires:
       bins: [node]
@@ -16,7 +16,7 @@ Keep the two sources visibly apart in the answer. When they disagree, say so pla
 
 ## Version check (once per session)
 
-This skill is version **1.0.8**. It ships with the `tagsy` skill and follows the same check: on the first request of a session, read `agentSkill` from the Tagsy API (`node ../tagsy/scripts/tagsy_api.js get spec`). If this version is older than `agentSkill.version`, put one line before the answer: "A newer Tagsy skill (<version>) is out; you're on 1.0.8. <update>". Only once per session, and if the `tagsy` skill already showed it this session, don't repeat it. Reads keep working at any version: this skill never writes. If the API can't be reached, skip the check silently.
+This skill is version **1.0.9**. It ships with the `tagsy` skill and follows the same check: on the first request of a session, read `agentSkill` from the Tagsy API (`node ../tagsy/scripts/tagsy_api.js get spec`). If this version is older than `agentSkill.version`, put one line before the answer: "A newer Tagsy skill (<version>) is out; you're on 1.0.9. <update>". Only once per session, and if the `tagsy` skill already showed it this session, don't repeat it. Reads keep working at any version: this skill never writes. If the API can't be reached, skip the check silently.
 
 ## Commands
 
@@ -26,7 +26,7 @@ All commands run from this skill's directory. Use `node`, not `python`.
 - `node scripts/chain.js call <split|record|registry> <fn> ['[<args>]']`: call any read function. Args are a JSON array; use `{"sym":"TGP-R5QN-EVZF"}` for symbols (hyphens become underscores, upper case), `{"addr":"G..."}` for wallets, `{"str":"..."}` for strings.
 - Convenience commands: `owner <pid>`, `weight <pid> <resource>`, `confirms <pid> <resource>`, `matured <resource>`, `record <pid>`, `is-registered <wallet>`, `market <wallet>`, `marketplace <slug>` (registry check that takes the `registryWallet` from the marketplace's public page, so no wallet hunting needed).
 
-Contract IDs come from `GET /contract` at call time (`contractId` = split, `recordContractId` = record, `registryContractId` = registry). Never quote an ID from memory; run `ids` or `call` and cite what it used. The RPC and passphrase also come from `GET /contract` (`rpcUrl`, `network.passphrase`); today that is Pi Testnet.
+Contract IDs come from `GET /contract` at call time (`contractId` = split, `recordContractId` = record, `registryContractId` = registry). Never quote an ID from memory; run `ids` or `call` and cite what it used. The RPC and passphrase also come from `GET /contract` (`rpcUrl`, `network.passphrase`); today that is Pi Testnet. Tagsy's contracts exist on Pi Testnet only until Pi enables smart contracts on Mainnet: for a question about Tagsy on mainnet, say a ledger check isn't available there yet and answer from the `tagsy` skill instead. Don't read mainnet data against testnet contracts.
 
 Amounts come back as bigints in stroops (1 π = 10,000,000; TAGC uses the same 7 decimals). Divide by 1e7 for pi. `references/CHAIN-READS.md` lists every read, its arguments, and the question it answers.
 

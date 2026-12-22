@@ -17,6 +17,9 @@
 //   node scripts/chain.js market <wallet>         registry.market(addr)
 //   node scripts/chain.js marketplace <slug>      registry check via the public page's registryWallet
 //
+// Every command accepts --net testnet|mainnet, passed through to the Tagsy
+// API for contract ID lookups (default testnet; the contracts live there).
+//
 // Arg helpers for `call`: {"sym":"TGP-R5QN-EVZF"} or {"sym":"COCONUT"} for
 // symbols (hyphens become underscores, upper case), {"addr":"G..."} for
 // wallets, {"str":"..."} for strings, plain JSON for numbers/strings.
@@ -38,9 +41,9 @@ function fail(code, errCode, message) {
 
 // Fetch the live contract IDs from GET /contract and export them for the
 // client module. Falls back to the client's built-in testnet IDs on failure.
-async function contractIds() {
+async function contractIds(netArgs) {
   try {
-    const out = execFileSync("node", [API, "get", "contract"], { encoding: "utf8", timeout: 30000 });
+    const out = execFileSync("node", [API, "get", "contract", ...netArgs], { encoding: "utf8", timeout: 30000 });
     const body = JSON.parse(out);
     const d = body && body.data;
     if (d && d.contractId && d.recordContractId && d.registryContractId) {
@@ -58,8 +61,22 @@ const pidSym = sym;
 const addr = (g) => ({ addr: g });
 
 async function main() {
-  const [cmd, ...args] = process.argv.slice(2);
-  const ids = await contractIds();
+  // Pull --net out of argv and forward it to the Tagsy API calls, so chain
+  // reads resolve contract IDs from the same network the user picked.
+  const argv = process.argv.slice(2);
+  const netArgs = [];
+  const filtered = [];
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === "--net" && argv[i + 1] !== undefined) {
+      netArgs.push("--net", argv[++i]);
+    } else if (argv[i].startsWith("--net=")) {
+      netArgs.push(argv[i]);
+    } else {
+      filtered.push(argv[i]);
+    }
+  }
+  const [cmd, ...args] = filtered;
+  const ids = await contractIds(netArgs);
 
   if (cmd === "ids") {
     const client = await import(CLIENT);
@@ -115,7 +132,7 @@ async function main() {
       const slug = need(args[0], "marketplace slug");
       let body;
       try {
-        const out = execFileSync("node", [API, "get", `marketplaces/${slug}/public`], { encoding: "utf8", timeout: 30000 });
+        const out = execFileSync("node", [API, "get", `marketplaces/${slug}/public`, ...netArgs], { encoding: "utf8", timeout: 30000 });
         body = JSON.parse(out);
       } catch (e) {
         fail(1, "api_error", `Could not fetch the public page for marketplace "${slug}"`);

@@ -2,7 +2,7 @@
 name: tagsy
 description: Answer questions about Tagsy producers, sales, resources, and marketplaces from public, ledger-verified data, and run pairing-code onboarding handoffs for the three Tagsy doors (marketplace, producer, purchases). Use when the user asks about TAGC, a Producer ID, whether a sale or product is real, buyer confirmations, how close a resource is to maturing, producer standing, the weekly community feed, marketplace registration, or wants to register or confirm something in the Tagsy app. Read-only; no keys, no wallets, no sign-in.
 metadata:
-  version: "1.0.8"
+  version: "1.0.9"
   openclaw:
     requires:
       bins: [node]
@@ -18,14 +18,14 @@ Rule between the parts: this skill asks, Tagsy decides, the ledger confirms. Nev
 
 ## Version check (once per session)
 
-This skill is version **1.0.8** (`metadata.version` above). Tagsy publishes the current version, so users on an older install find out without anyone telling them.
+This skill is version **1.0.9** (`metadata.version` above). Tagsy publishes the current version, so users on an older install find out without anyone telling them.
 
 - On the first request of a session, before answering, run `get spec` and read `agentSkill` (`version`, `minVersion`, `update`). Do this once per session, not on every reply.
 - Same or newer than `agentSkill.version`: say nothing about versions.
-- Older than `agentSkill.version` but not below `minVersion`: answer normally, and put one line before the answer: "A newer Tagsy skill (<version>) is out; you're on 1.0.8. <update>". Only once per session.
+- Older than `agentSkill.version` but not below `minVersion`: answer normally, and put one line before the answer: "A newer Tagsy skill (<version>) is out; you're on 1.0.9. <update>". Only once per session.
 - Below `agentSkill.minVersion`: lookups still work, with the same one-line notice. Do not create handoffs (any door): say "This needs the latest Tagsy skill. <update> Then ask me again." Old instructions could send someone to the wrong place or the wrong amount.
 - If `get spec` fails or has no `agentSkill`, skip the check silently and carry on. A version check never blocks an answer.
-- Compare versions number by number, ignoring a leading `v` (v1.0.8 = 1.0.8; 1.0.10 is newer than 1.0.9).
+- Compare versions number by number, ignoring a leading `v` (v1.0.9 = 1.0.9; 1.0.10 is newer than 1.0.9).
 
 ## Fresh answers only
 
@@ -46,6 +46,7 @@ There is no account linking and no sign-in to this skill. The public API is open
 
 All commands run from this skill's directory. Use `node`, not `python`.
 
+- Every command takes `--net testnet|mainnet` to pick the Tagsy network for that one call (default: testnet, or the stored base). See "Two networks" below.
 - `node scripts/tagsy_api.js get <path>`: GET a public endpoint.
 - `node scripts/tagsy_api.js handoff <door> [--prefill '<json>']`: create an onboarding handoff. Doors: `marketplace` (prefill: name, url, appId, category, regions), `producer` (prefill: products, up to 10), `purchases` (no prefill). Returns a pairing `code` to give the person.
 - `node scripts/tagsy_api.js pid` / `set-pid <pid>` / `clear-pid`: manage the stored Producer ID.
@@ -124,7 +125,17 @@ For "I make coconut oil, which resource should I list under and how is it doing"
 
 ### Pairing-code onboarding: the three doors
 
-Tagsy Registry onboards people through the Tagsy app, never inside this chat. The flow: create a handoff, give the person a short pairing code, they open the Tagsy app, sign in with Pi within 30 minutes, tap "Have a code from Tagsy Registry?", enter the code, and land on the right screen prefilled. Nothing is charged, registered, or confirmed until they tap in the app. The code is what pairs the handoff to that person, so it works for anyone, not just a configured account.
+Tagsy Registry onboards people through the Tagsy app, never inside this chat. The flow: create a handoff, give the person a short pairing code, they open the Tagsy app, sign in with Pi within 30 minutes, tap the pairing-code box (its label in each language is under "Language" below), enter the code, and land on the right screen prefilled.
+
+#### Two networks
+
+Tagsy runs on Pi Testnet (app.tagsy.org, where the contracts and marketplace registration live) and on Pi Mainnet (tagsy.org, opened in Pi Browser; provenance only until Pi enables smart contracts there). A pairing code only works on the network that issued it, and whatever the person sets up lands on that network's account. So:
+
+- Before every handoff, ask: "Which Tagsy is this for? 1. Tagsy (mainnet, the real app) 2. Tagsy testnet (for testing and the hackathon demo)". Ask every time, even if they chose for an earlier handoff. Never pick for them and never assume.
+- Only a clear answer counts: "1", "mainnet", "the real app" → `--net mainnet`; "2", "testnet" → `--net testnet`. If it's unclear, ask again.
+- Marketplace registration is open only where `get contract --net <net>` has a `registry`. Today that is testnet only: for a marketplace on mainnet, say registration opens there once Pi enables smart contracts, and offer testnet instead. Producer and purchases work on both.
+- When you give the code, name the network and the app address from the response (`network`, `appUrl`). For testnet, say plainly that the code is for the testnet app.
+- Facts differ per network (sales, pools, maturity). When answering a question about a producer or resource, use the network the person is asking about; if they don't say, ask. Nothing is charged, registered, or confirmed until they tap in the app. The code is what pairs the handoff to that person, so it works for anyone, not just a configured account.
 
 Setup for handoffs:
 
@@ -141,7 +152,7 @@ The three doors:
 
 Whichever door, after `handoff` succeeds, the response has `code`, `expiresAt`, and `appUrl`. Give the person the code and tell them what to do:
 
-1. Say, in the person's language: "Open the Tagsy app, sign in with Pi before HH:MM, tap 'Have a code from Tagsy Registry?', and enter CODE" (convert `expiresAt` to the person's local time and substitute the real code; say the clock time plainly). If they ask where Tagsy is, the app URL is `appUrl` from the response. Add what the door does, for example "It opens straight on your registration, already filled in. Nothing is charged until you tap Pay."
+1. Say, in the person's language: "Open the Tagsy app (the network they chose), sign in with Pi before HH:MM, tap '<box label in their language>', and enter CODE" (convert `expiresAt` to the person's local time and substitute the real code; say the clock time plainly). If they ask where Tagsy is, the app URL is `appUrl` from the response. Add what the door does, for example "It opens straight on your registration, already filled in. Nothing is charged until you tap Pay."
 2. Remind them it works once and expires 30 minutes after creation. If they miss it, just run `handoff` again for a fresh code; the newest handoff replaces the older.
 3. Optionally mention: for marketplaces onboarded this way, the registry counts them under `via = registry`; for the agent specifically, `via_count("REGISTRY")` on the registry contract is a ledger fact the `tagsy-chain` skill can read.
 
@@ -178,7 +189,25 @@ These are enforced on-chain or by the protocol, so state them as facts, not as T
 ## Language
 
 - Default language comes from config (`set-language`). The user's chat language wins: if they write in another language, answer in it.
-- Templates live in `locales/<lang>.json`. Only `en` ships initially; more locales are added as translations land. If the user's language has no file, answer in English and say so once.
+- The Tagsy app is in 13 languages: en, vi, id, es, pt, ko, zh, hi, tl, te, ms, fr, ar. Answer in the person's language whenever it is one of these, and quote app labels as the app shows them in that language. The pairing-code box reads:
+
+| Language | Box in the app |
+|---|---|
+| en | Got a code from Tagsy Registry? |
+| vi | Có mã từ Tagsy Registry? |
+| id | Punya kode dari Tagsy Registry? |
+| es | ¿Tienes un código de Tagsy Registry? |
+| pt | Tem um código do Tagsy Registry? |
+| ko | Tagsy Registry에서 받은 코드가 있나요? |
+| zh | 有来自 Tagsy Registry 的代码？ |
+| hi | Tagsy Registry से कोड मिला है? |
+| tl | May code ka mula sa Tagsy Registry? |
+| te | Tagsy Registry నుండి కోడ్ ఉందా? |
+| ms | Ada kod daripada Tagsy Registry? |
+| fr | Un code de Tagsy Registry ? |
+| ar | لديك رمز من Tagsy Registry؟ |
+
+- Templates live in `locales/<lang>.json`. Where a language has no file yet, translate the English template yourself: keep its meaning exactly, keep every number, code and ID, and keep Tagsy's wording rules (TAGC is a record of contribution, never something to buy, sell or invest in). Don't mention that a template was missing.
 - Numbers, IDs, PIDs (`TGP-XXXX-XXXX`), SKUs, and resource keys are never translated.
 - For a status or verdict worth templating, render it with `render.js`. Unknown codes fall back to the code with underscores as spaces; say the raw value plainly and never invent an explanation.
 

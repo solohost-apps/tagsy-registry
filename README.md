@@ -68,8 +68,8 @@ installs pinned to a release.
   OpenRouter, Groq, Ollama on this machine, or a custom OpenAI-compatible
   endpoint).
 - **Telegram bot token / user ID**: optional, same as SoloClaw.
-- **Tagsy API base URL**: defaults to `https://app.tagsy.org/api`, which
-  currently serves Tagsy testnet.
+- **Tagsy API base URL**: leave empty to use the built-in testnet API; the
+  skills can also target mainnet per call with `--net mainnet`.
 - **Tagsy skill version**: optional git tag or commit to pin the skills to.
   Leave empty for the latest.
 - **Tagsy app URL**: the Tagsy app address used during onboarding (testnet
