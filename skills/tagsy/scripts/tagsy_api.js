@@ -72,9 +72,9 @@ const PUBLIC_GET = new RegExp(
     "resources(?:/" + SEG + "(?:/contributors)?)?|" +
     "roots/" + SEG + "/producers|" +
     "verify/" + SEG + "|producers/" + SEG + "|pids/" + SEG + "/confirms|" +
-    "sales/" + SEG + "/verify|" +
+    "sales/" + SEG + "/(?:verify|receipt)|" +
     "community/(?:" + COMMUNITY_VIEWS.join("|") + ")|" +
-    "marketplaces/directory|marketplaces/" + SEG + "/public" +
+    "marketplaces/directory|marketplaces/" + SEG + "/public|quote" +
   ")$"
 );
 
@@ -122,7 +122,15 @@ function agentKey() {
 }
 
 async function apiRequest(cfg, method, apiPath, body, extraHeaders) {
-  const url = `${baseUrl(cfg)}/${apiPath.split("/").map(encodeURIComponent).join("/")}`;
+  const qi = apiPath.indexOf("?");
+  const pathPart = qi === -1 ? apiPath : apiPath.slice(0, qi);
+  const qs = qi === -1 ? "" : apiPath.slice(qi + 1).split("&").filter(Boolean)
+    .map((kv) => {
+      const i = kv.indexOf("=");
+      return i === -1 ? encodeURIComponent(kv)
+        : encodeURIComponent(kv.slice(0, i)) + "=" + encodeURIComponent(kv.slice(i + 1));
+    }).join("&");
+  const url = `${baseUrl(cfg)}/${pathPart.split("/").map(encodeURIComponent).join("/")}${qs ? `?${qs}` : ""}`;
   const headers = Object.assign({}, extraHeaders || {});
   if (body !== undefined) headers["Content-Type"] = "application/json";
   let res;
@@ -322,12 +330,15 @@ async function main() {
 
   switch (cmd) {
     case "get": {
-      const p = requireArg(args, "get <path>");
+      const raw = requireArg(args, "get <path>");
+      const qi = raw.indexOf("?");
+      const p = qi === -1 ? raw : raw.slice(0, qi);
+      const query = qi === -1 ? "" : raw.slice(qi + 1);
       if (!PUBLIC_GET.test(p)) {
         fail(1, "validation_error",
-          `"${p}" is not a public Tagsy endpoint. Allowed: spec, contract, resources[/<key>[/contributors]], roots/<key>/producers, verify/<pid>, producers/<pid>, pids/<pid>/confirms, sales/<id>/verify, community/<view>, marketplaces/directory, marketplaces/<slug>/public`);
+          `"${raw}" is not a public Tagsy endpoint. Allowed: spec, contract, resources[/<key>[/contributors]], roots/<key>/producers, verify/<pid>, producers/<pid>, pids/<pid>/confirms, sales/<id>/verify, sales/<id>/receipt, quote?..., community/<view>, marketplaces/directory, marketplaces/<slug>/public`);
       }
-      const data = await apiGet(cfg, p);
+      const data = await apiGet(cfg, p + (query ? `?${query}` : ""));
       console.log(JSON.stringify({ ok: true, data }));
       return;
     }

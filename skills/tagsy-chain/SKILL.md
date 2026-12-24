@@ -2,7 +2,7 @@
 name: tagsy-chain
 description: Verify Tagsy API answers by reading the Tagsy Soroban contracts directly over public RPC. Use when the user wants proof rather than a report, asks "is this really on the ledger", wants an independent check of a producer's standing, a sale, buyer confirmations, or a marketplace's registration, or when the tagsy skill's answer should be audited. Read-only simulated reads; no keys, no wallets, no sign-in, no writes ever.
 metadata:
-  version: "1.0.9"
+  version: "1.0.10"
   openclaw:
     requires:
       bins: [node]
@@ -16,7 +16,7 @@ Keep the two sources visibly apart in the answer. When they disagree, say so pla
 
 ## Version check (once per session)
 
-This skill is version **1.0.9**. It ships with the `tagsy` skill and follows the same check: on the first request of a session, read `agentSkill` from the Tagsy API (`node ../tagsy/scripts/tagsy_api.js get spec`). If this version is older than `agentSkill.version`, put one line before the answer: "A newer Tagsy skill (<version>) is out; you're on 1.0.9. <update>". Only once per session, and if the `tagsy` skill already showed it this session, don't repeat it. Reads keep working at any version: this skill never writes. If the API can't be reached, skip the check silently.
+This skill is version **1.0.10**. It ships with the `tagsy` skill and follows the same check: on the first request of a session, read `agentSkill` from the Tagsy API (`node ../tagsy/scripts/tagsy_api.js get spec`). If this version is older than `agentSkill.version`, put one line before the answer: "A newer Tagsy skill (<version>) is out; you're on 1.0.10. <update>". Only once per session, and if the `tagsy` skill already showed it this session, don't repeat it. Reads keep working at any version: this skill never writes. If the API can't be reached, skip the check silently.
 
 ## Commands
 

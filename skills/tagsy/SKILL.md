@@ -1,8 +1,8 @@
 ---
 name: tagsy
-description: Answer questions about Tagsy producers, sales, resources, and marketplaces from public, ledger-verified data, and run pairing-code onboarding handoffs for the three Tagsy doors (marketplace, producer, purchases). Use when the user asks about TAGC, a Producer ID, whether a sale or product is real, buyer confirmations, how close a resource is to maturing, producer standing, the weekly community feed, marketplace registration, or wants to register or confirm something in the Tagsy app. Read-only; no keys, no wallets, no sign-in.
+description: Answer questions about Tagsy producers, sales, resources, and marketplaces from public, ledger-verified data, and run pairing-code onboarding handoffs for the three Tagsy doors (marketplace, producer, purchases). Use when the user asks about TAGC, a Producer ID, whether a sale or product is real, a sale's receipt or refund, how a payment will split, a product's batches, buyer confirmations, how close a resource is to maturing, producer standing, the weekly community feed, marketplace registration, or wants to register or confirm something in the Tagsy app. Read-only; no keys, no wallets, no sign-in.
 metadata:
-  version: "1.0.9"
+  version: "1.0.10"
   openclaw:
     requires:
       bins: [node]
@@ -18,14 +18,14 @@ Rule between the parts: this skill asks, Tagsy decides, the ledger confirms. Nev
 
 ## Version check (once per session)
 
-This skill is version **1.0.9** (`metadata.version` above). Tagsy publishes the current version, so users on an older install find out without anyone telling them.
+This skill is version **1.0.10** (`metadata.version` above). Tagsy publishes the current version, so users on an older install find out without anyone telling them.
 
 - On the first request of a session, before answering, run `get spec` and read `agentSkill` (`version`, `minVersion`, `update`). Do this once per session, not on every reply.
 - Same or newer than `agentSkill.version`: say nothing about versions.
-- Older than `agentSkill.version` but not below `minVersion`: answer normally, and put one line before the answer: "A newer Tagsy skill (<version>) is out; you're on 1.0.9. <update>". Only once per session.
+- Older than `agentSkill.version` but not below `minVersion`: answer normally, and put one line before the answer: "A newer Tagsy skill (<version>) is out; you're on 1.0.10. <update>". Only once per session.
 - Below `agentSkill.minVersion`: lookups still work, with the same one-line notice. Do not create handoffs (any door): say "This needs the latest Tagsy skill. <update> Then ask me again." Old instructions could send someone to the wrong place or the wrong amount.
 - If `get spec` fails or has no `agentSkill`, skip the check silently and carry on. A version check never blocks an answer.
-- Compare versions number by number, ignoring a leading `v` (v1.0.9 = 1.0.9; 1.0.10 is newer than 1.0.9).
+- Compare versions number by number, ignoring a leading `v` (v1.0.10 = 1.0.10; 1.0.10 is newer than 1.0.9).
 
 ## Fresh answers only
 
@@ -60,7 +60,7 @@ Allowed `get` paths (anything else is rejected):
 - `resources`, `resources/<key>`, `resources/<key>/contributors`
 - `roots/<key>/producers`
 - `verify/<pid>`, `producers/<pid>`, `pids/<pid>/confirms`
-- `sales/<id>/verify`
+- `sales/<id>/verify`, `sales/<id>/receipt`, `quote?gross=<π>[&marketplace=<slug>][&pid=<pid>]`
 - `community/maturity`, `community/pools`, `community/stats`, `community/feed`, `community/leaders`, `community/spotlight`
 - `marketplaces/directory`, `marketplaces/<slug>/public`
 
@@ -87,6 +87,23 @@ Responses come back as `{ ok: true, ...fields }`; the helper prints the body und
 - If the response says the sale settled on a previous contract version, say so plainly: old sales stay verifiable, but new sales settle on the current contract. Render `maturity.note` and any `source` fields exactly as returned; they exist so you never have to infer.
 - Before calling any sale missing, run `get contract` and read `network.ledgerRetentionWindow`: the RPC only keeps recent ledgers, so "not on RPC" can simply mean "older than the retention window". Tagsy's own record is the source for older sales. Say which case applies.
 - For a product or producer rather than one sale, use `verify/<pid>` plus `pids/<pid>/confirms` plus `marketplaces/<slug>/public` for the seller side.
+
+### Where the π went, refunds, and how a payment will split
+
+- `get sales/<id>/receipt` returns one sale's receipt: `gross`, `lines` (`seller`, `producer` rebate, `resource` pool, `treasury` incl. protocol fee, `finder` = marketplace fee), `tagc`, `batch`, `refunds`, and `mode`:
+  - `contract`: every line was read from the contract's Sale event; `matches` says whether it agrees with Tagsy's record.
+  - `protocol`: an older two-payment sale; Tagsy passes the royalty shares on.
+  - `preview`: payments are not open on this network (mainnet today). The seller received the whole payment; the lines are the shares once payments open. Say both halves plainly.
+  - `record`: recorded for provenance only, not verified; nothing was split.
+- Show TAGC apart from the π lines: it is a record of the sale, not part of the payment.
+- `refunds` is `null` or `{ total, onLedger, items[] }`. A return is a second record linked to the sale, never an edit of it. On testnet (`mode` `contract` on an item) the contract passed the refund to the wallet that paid and took that sale's pool weight back out; a `direct` item was paid by the seller from their registered wallet and read off the ledger before Tagsy recorded it. The TAGC record does not change on a refund. If `onLedger` is `false`, say the ledger and Tagsy disagree.
+- `get quote?gross=<π>&marketplace=<slug>&pid=<pid>` returns the same `lines` before anyone pays (`marketplace` and `pid` optional). It is built on the same split as receipts, so the preview and the receipt agree. A shop selling its own goods pays no marketplace fee. `mode: preview` means payments are not open on this network yet.
+
+### What buyers of each batch said
+
+- `get verify/<pid>` lists, per product, `batch` (the current batch code) and `batches[]`: `code`, `note`, `since`, `current`, and counts `sold`, `asListed`, `notAsListed`, `notReceived`, `returned`. Producers set the current batch in the app; new sales are stamped with it. Older sales carry no batch.
+- For "is the batch I'm buying now any good?", answer from the current batch's counts and compare with earlier batches. A new batch with sales but no answers yet: say "no buyer answers yet for this batch".
+- `verify/<pid>` also returns `proves`: `walletRegistered` and `buyers` (`asListed`, `notAsListed`, `notReceived`, `returned`) across all of the PID's sales.
 
 ### How close is a resource to maturing
 
@@ -167,6 +184,8 @@ Never put the agent key, a Pi token, or any secret in a chat message, a pairing 
 - Only say the API and the chain agree after reading both in this conversation. Run the `tagsy` call and the `tagsy-chain` read, then compare the actual fields. Never claim a match from one side, from memory, or from an earlier answer.
 - Never suggest features that are not in the API or contract spec, such as CSV import, bulk upload, or account dashboards. If asked for one, say it does not exist and offer what does.
 - "Not on RPC" does not mean "not real". Check the ledger retention window first.
+- A refund never means the sale was fake or erased: the sale stays on the ledger and the refund is linked to it. Never say a sale was "reversed" or "cancelled" because it was refunded. Report refunded amounts only from `sales/<id>/receipt` or a batch's `returned` count.
+- Batch counts are what paying buyers said, counts only, never names. Never rate a batch or a producer beyond what the counts say.
 - Never price TAGC or give financial advice. Say "TAGC and standing", never "TAGC rewards and pricing": TAGC has no market value by design, cannot be transferred or withdrawn, and a pool share is not an investment. It is earned by selling, cannot be bought, and can fall.
 - Say "buyer-verified and economically secured" for the confirmation system. Never say the oracle is "proven" or "the best".
 - Registered dates: the API registration date and the on-chain registration date are two different facts. When both appear, label which is which (for example "listed in Tagsy since" vs "registered on the ledger"). Never merge them into one date.
@@ -184,6 +203,7 @@ These are enforced on-chain or by the protocol, so state them as facts, not as T
 - A resource matures on fixed thresholds (sales, volume, age) that anyone may trigger. Say "maturity is mechanical, read from terms".
 - After maturity, weight decays with a half-life of `contract.terms.decayHalfLifeDays` days. Say "share follows recent sales".
 - Outside money (membership fees) is capped at `contract.terms.externalCapBps` basis points of a resource's gross. Say "faking a sale loses money": the protocol share of every sale is paid away, so a fake sale always costs more than it earns.
+- A refund on testnet goes through the contract: at most what the buyer paid, within 30 days of the sale, to the wallet that paid, and it takes that sale's pool weight back out. It never touches the pool, the treasury, or the TAGC record. Say "the refund is recorded against the sale on the ledger".
 - Marketplace registration costs `registry.feePi` π and a subscription of `registry.subFeePi` π per `registry.periodDays` days keeps a marketplace active (all from `get contract`); the contract splits fees between resource pools (`spec.economics.membershipToPools`) and the treasury.
 
 ## Language
