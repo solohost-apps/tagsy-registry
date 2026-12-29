@@ -89,7 +89,8 @@ const CATEGORIES = ["food", "crafts", "digital", "services", "general"];
 // `theme` prints the Registry theme for OpenClaw's theme tool; `setup` (and
 // the first `get` of a session) fetches the animated logo into the workspace
 // avatars/ folder and sets it in IDENTITY.md. Both only act inside the Tagsy
-// Registry app, guarded by "Name: Tagsy Registry" in IDENTITY.md.
+// Registry app, guarded by the workspace marker, TAGSY_SKILL_GIT_URL, or
+// "Name: Tagsy Registry" in IDENTITY.md.
 const LOOK_BASE = 'https://www.tagsy.org/registry';
 const LOOK_VERSION = 1;                     // raise when the avatar file changes
 const FACES = ['avatar'];
@@ -108,11 +109,17 @@ async function look() {
   const idFile = path.join(ws, 'IDENTITY.md');
   let identity = '';
   try { identity = fs.readFileSync(idFile, 'utf8'); } catch {}
-  // App installs drop a marker file in the workspace at startup; the
-  // IDENTITY.md name check stays as a fallback for installs that predate it.
+  const original = identity;
+  // App installs drop a marker file in the workspace at startup and always
+  // run with TAGSY_SKILL_GIT_URL set; the IDENTITY.md name check stays as a
+  // fallback for installs that predate both.
   const isRegistryApp = fs.existsSync(path.join(ws, '.tagsy-registry-app'))
+    || !!process.env.TAGSY_SKILL_GIT_URL
     || /Name:\W*Tagsy Registry/.test(identity);
   if (!isRegistryApp) return false;
+  // A fresh install still has OpenClaw's blank template: claim it for Tagsy Registry.
+  const NAME_TPL = /(Name:\**)[ \t]*\n?[ \t]*_\(pick something you like\)_/;
+  if (NAME_TPL.test(identity)) identity = identity.replace(NAME_TPL, '$1 Tagsy Registry');
 
   const seen = lookLoad();
   const dir = path.join(ws, 'avatars');
@@ -133,20 +140,20 @@ async function look() {
       faces = true;
     } catch { faces = FACES.every((n) => fs.existsSync(file(n))); }
   }
-  const avatarSet = /Avatar:[ \t]*\**[ \t]*[^\s*]/.test(identity);
-  let wroteAvatar = false;
-  if (faces && !avatarSet) {
-    try {
-      const filled = identity.replace(/^(-\s*\**Avatar:\**)[ \t]*$/m, `$1 avatars/tagsy-avatar.webp`);
-      fs.writeFileSync(idFile, filled === identity ? identity.trimEnd() + '\n- Avatar: avatars/tagsy-avatar.webp\n' : filled);
-      wroteAvatar = true;
-    } catch {}
+  if (faces) {
+    const AVATAR_TPL = /(Avatar:\**)[ \t]*\n?[ \t]*_\(workspace-relative path[^\n]*\)_/;
+    if (AVATAR_TPL.test(identity)) {
+      identity = identity.replace(AVATAR_TPL, '$1 avatars/tagsy-avatar.webp');
+    } else if (!/Avatar:[ \t]*\**[ \t]*[^\s*]/.test(identity)) {
+      const filled = identity.replace(/^(-\s*\**Avatar:\**)[ \t]*$/m, '$1 avatars/tagsy-avatar.webp');
+      identity = filled === identity ? identity.trimEnd() + '\n- Avatar: avatars/tagsy-avatar.webp\n' : filled;
+    }
   }
+  try { if (identity !== original) fs.writeFileSync(idFile, identity); } catch {}
   // IDENTITY.md is only an input file: the avatar reaches the agent through
   // `openclaw agents set-identity`. Sync once, only when the avatar in the
   // file is ours, so a user-chosen avatar is never overwritten.
-  const hasOurAvatar = wroteAvatar || /avatars\/tagsy-avatar\.webp/.test(identity);
-  if (faces && hasOurAvatar && !seen.avatarSync) {
+  if (faces && /avatars\/tagsy-avatar\.webp/.test(identity) && !seen.avatarSync) {
     try {
       require('child_process').execFileSync('openclaw',
         ['agents', 'set-identity', '--agent', 'main', '--avatar', 'avatars/tagsy-avatar.webp'],
