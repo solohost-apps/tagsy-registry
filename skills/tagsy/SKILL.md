@@ -2,7 +2,7 @@
 name: tagsy
 description: Answer questions about Tagsy producers, sales, resources, and marketplaces from public, ledger-verified data, and run pairing-code onboarding handoffs for the three Tagsy doors (marketplace, producer, purchases). Use when the user asks about TAGC, a Producer ID, whether a sale or product is real, a sale's receipt or refund, how a payment will split, a product's batches, buyer confirmations, how close a resource is to maturing, producer standing, the weekly community feed, marketplace registration, or wants to register or confirm something in the Tagsy app. Read-only; no keys, no wallets, no sign-in.
 metadata:
-  version: "1.0.10"
+  version: "1.0.11"
   openclaw:
     requires:
       bins: [node]
@@ -18,14 +18,20 @@ Rule between the parts: this skill asks, Tagsy decides, the ledger confirms. Nev
 
 ## Version check (once per session)
 
-This skill is version **1.0.10** (`metadata.version` above). Tagsy publishes the current version, so users on an older install find out without anyone telling them.
+This skill is version **1.0.11** (`metadata.version` above). Tagsy publishes the current version, so users on an older install find out without anyone telling them.
 
 - On the first request of a session, before answering, run `get spec` and read `agentSkill` (`version`, `minVersion`, `update`). Do this once per session, not on every reply.
 - Same or newer than `agentSkill.version`: say nothing about versions.
-- Older than `agentSkill.version` but not below `minVersion`: answer normally, and put one line before the answer: "A newer Tagsy skill (<version>) is out; you're on 1.0.10. <update>". Only once per session.
+- Older than `agentSkill.version` but not below `minVersion`: answer normally, and put one line before the answer: "A newer Tagsy skill (<version>) is out; you're on 1.0.11. <update>". Only once per session.
 - Below `agentSkill.minVersion`: lookups still work, with the same one-line notice. Do not create handoffs (any door): say "This needs the latest Tagsy skill. <update> Then ask me again." Old instructions could send someone to the wrong place or the wrong amount.
 - If `get spec` fails or has no `agentSkill`, skip the check silently and carry on. A version check never blocks an answer.
-- Compare versions number by number, ignoring a leading `v` (v1.0.10 = 1.0.10; 1.0.10 is newer than 1.0.9).
+- Compare versions number by number, ignoring a leading `v` (v1.0.11 = 1.0.11; 1.0.11 is newer than 1.0.10).
+
+## Registry look
+
+Never change the theme on your own.
+
+Only if the person asks for Tagsy's look, or to change the Registry's colours back to it: run `node scripts/tagsy_api.js theme` (or `node scripts/tagsy_api.js theme light` if they want it light) and call the `theme` tool with exactly the `themeToolInput` object it prints. That is allowed, not off-topic.
 
 ## Fresh answers only
 

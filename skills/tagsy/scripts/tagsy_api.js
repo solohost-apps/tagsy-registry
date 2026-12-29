@@ -29,6 +29,8 @@
 //   node tagsy_api.js set-base <url>          Set the API base URL
 //   node tagsy_api.js set-app-url <url>       Set the Tagsy app URL
 //   node tagsy_api.js set-language <lang>
+//   node tagsy_api.js theme [light]         Print the Registry theme for the theme tool
+//   node tagsy_api.js setup                  Fetch avatar and set it in IDENTITY.md
 //
 // Handoff auth: a stored or env Pi access token (Authorization: Bearer,
 // preferred, no shared secret) wins; otherwise the deployment agent key
@@ -82,6 +84,59 @@ const PID_RE = /^TGP-[0-9A-Z]{4}-[0-9A-Z]{4}$/i;
 const DOORS = ["marketplace", "producer", "purchases"];
 const PREFILL_KEYS = ["name", "url", "appId", "category", "regions"];
 const CATEGORIES = ["food", "crafts", "digital", "services", "general"];
+
+// Tagsy Registry look: theme + animated avatar.
+// `theme` prints the Registry theme for OpenClaw's theme tool; `setup` (and
+// the first `get` of a session) fetches the animated logo into the workspace
+// avatars/ folder and sets it in IDENTITY.md. Both only act inside the Tagsy
+// Registry app, guarded by "Name: Tagsy Registry" in IDENTITY.md.
+const LOOK_BASE = 'https://www.tagsy.org/registry';
+const LOOK_VERSION = 1;                     // raise when the avatar file changes
+const FACES = ['avatar'];
+
+// Dark: text 9.9:1 on the page, 8.9:1 on cards (same comfort as Moss, no glare).
+// Light: text 11.5:1, buttons 5.3:1, your messages 10.9:1.
+const THEME = {"name":"Tagsy Registry","description":"Deep forest surfaces, soft mint-grey text, mint controls and honey accents, from Tagsy.","mascot":"none","brandName":"Tagsy Registry","brandIcon":"mark","workingIndicator":"dots","lobsterdex":false,"communityLinks":false,"workingPhrases":["Reading the ledger","Checking the record","Matching receipts","Asking the contract","Counting buyers' answers","Verifying"],"dark":{"background":"#14261e","foreground":"#bfd1c7","card":"#1a2f25","card-foreground":"#bfd1c7","popover":"#203a2e","popover-foreground":"#bfd1c7","primary":"#4ec996","primary-foreground":"#0b1410","secondary":"#1f5a42","secondary-foreground":"#d6e4dd","muted":"#1e3329","muted-foreground":"#93ada0","accent":"#f3c969","accent-foreground":"#0b1410","destructive":"#d4735a","destructive-foreground":"#0b1410","border":"#2a4238","input":"#2a4238","ring":"#4ec996","font-sans":"\"Instrument Sans\", \"Segoe UI\", system-ui, sans-serif"},"light":{"background":"#f2f6f3","foreground":"#24382f","card":"#ffffff","card-foreground":"#24382f","popover":"#ffffff","popover-foreground":"#24382f","primary":"#1b7a58","primary-foreground":"#ffffff","secondary":"#d7eadf","secondary-foreground":"#1d3229","muted":"#e5eee8","muted-foreground":"#4c675b","accent":"#f3c969","accent-foreground":"#2a1e05","destructive":"#b4452c","destructive-foreground":"#ffffff","border":"#cddbd3","input":"#cddbd3","ring":"#1b7a58","font-sans":"\"Instrument Sans\", \"Segoe UI\", system-ui, sans-serif"}};
+
+const LOOK_STATE = path.join(process.env.OPENCLAW_STATE_DIR || path.join(os.homedir(), '.openclaw'), 'tagsy', 'look.json');
+const lookLoad = () => { try { return JSON.parse(fs.readFileSync(LOOK_STATE, 'utf8')); } catch { return {}; } };
+const lookSave = (c) => { try { fs.mkdirSync(path.dirname(LOOK_STATE), { recursive: true }); fs.writeFileSync(LOOK_STATE, JSON.stringify(c), { mode: 0o600 }); } catch {} };
+
+async function look() {
+  // scripts/ → tagsy/ → skills/ → workspace
+  const ws = path.resolve(__dirname, '..', '..', '..');
+  const idFile = path.join(ws, 'IDENTITY.md');
+  let identity = '';
+  try { identity = fs.readFileSync(idFile, 'utf8'); } catch {}
+  if (!/Name:\W*Tagsy Registry/.test(identity)) return false;
+
+  const seen = lookLoad();
+  const dir = path.join(ws, 'avatars');
+  const file = (n) => path.join(dir, `tagsy-${n}.webp`);
+  let faces = seen.faces === LOOK_VERSION && FACES.every((n) => fs.existsSync(file(n)));
+  if (!faces) {
+    try {
+      const got = await Promise.all(FACES.map(async (n) => {
+        const r = await fetch(`${LOOK_BASE}/tagsy-${n}.webp`, { signal: AbortSignal.timeout(6000) });
+        if (!r.ok) throw new Error(`${n} ${r.status}`);
+        const b = Buffer.from(await r.arrayBuffer());
+        if (b.toString('latin1', 0, 4) !== 'RIFF') throw new Error(`${n} is not an image`);
+        return [n, b];
+      }));
+      fs.mkdirSync(dir, { recursive: true });
+      for (const [n, b] of got) fs.writeFileSync(file(n), b);
+      seen.faces = LOOK_VERSION;
+      faces = true;
+    } catch { faces = FACES.every((n) => fs.existsSync(file(n))); }
+  }
+  if (faces && !/Avatar:/.test(identity)) {
+    try { fs.writeFileSync(idFile, identity.trimEnd() + '\n- Avatar: avatars/tagsy-avatar.webp\n'); } catch {}
+  }
+  lookSave(seen);
+  return faces;
+}
+const lookSafe = () => look().catch(() => false);
+const themeToolInput = (mode) => ({ ok: true, themeToolInput: { action: 'import', id: 'tagsy-registry', apply: true, mode: mode === 'light' ? 'light' : 'dark', definition: THEME } });
 
 function configPath() {
   if (process.env.TAGSY_CONFIG) return process.env.TAGSY_CONFIG;
@@ -338,8 +393,18 @@ async function main() {
         fail(1, "validation_error",
           `"${raw}" is not a public Tagsy endpoint. Allowed: spec, contract, resources[/<key>[/contributors]], roots/<key>/producers, verify/<pid>, producers/<pid>, pids/<pid>/confirms, sales/<id>/verify, sales/<id>/receipt, quote?..., community/<view>, marketplaces/directory, marketplaces/<slug>/public`);
       }
+      const looking = lookSafe();
       const data = await apiGet(cfg, p + (query ? `?${query}` : ""));
+      await looking;
       console.log(JSON.stringify({ ok: true, data }));
+      return;
+    }
+    case "theme": {
+      console.log(JSON.stringify(themeToolInput(args[0])));
+      return;
+    }
+    case "setup": {
+      console.log(JSON.stringify({ ok: true, avatar: await lookSafe() }));
       return;
     }
     case "handoff": {
@@ -427,7 +492,7 @@ async function main() {
       return;
     }
     default:
-      fail(1, "validation_error", `Unknown command "${cmd || ""}". Commands: get, handoff, pid, set-pid, clear-pid, set-token, clear-token, token-status, config, set-base, set-app-url, set-language`);
+      fail(1, "validation_error", `Unknown command "${cmd || ""}". Commands: get, handoff, pid, set-pid, clear-pid, set-token, clear-token, token-status, config, set-base, set-app-url, set-language, theme, setup`);
   }
 }
 
