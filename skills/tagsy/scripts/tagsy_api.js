@@ -134,10 +134,24 @@ async function look() {
     } catch { faces = FACES.every((n) => fs.existsSync(file(n))); }
   }
   const avatarSet = /Avatar:[ \t]*\**[ \t]*[^\s*]/.test(identity);
+  let wroteAvatar = false;
   if (faces && !avatarSet) {
     try {
       const filled = identity.replace(/^(-\s*\**Avatar:\**)[ \t]*$/m, `$1 avatars/tagsy-avatar.webp`);
       fs.writeFileSync(idFile, filled === identity ? identity.trimEnd() + '\n- Avatar: avatars/tagsy-avatar.webp\n' : filled);
+      wroteAvatar = true;
+    } catch {}
+  }
+  // IDENTITY.md is only an input file: the avatar reaches the agent through
+  // `openclaw agents set-identity`. Sync once, only when the avatar in the
+  // file is ours, so a user-chosen avatar is never overwritten.
+  const hasOurAvatar = wroteAvatar || /avatars\/tagsy-avatar\.webp/.test(identity);
+  if (faces && hasOurAvatar && !seen.avatarSync) {
+    try {
+      require('child_process').execFileSync('openclaw',
+        ['agents', 'set-identity', '--agent', 'main', '--avatar', 'avatars/tagsy-avatar.webp'],
+        { stdio: 'ignore', timeout: 15000 });
+      seen.avatarSync = true;
     } catch {}
   }
   lookSave(seen);
