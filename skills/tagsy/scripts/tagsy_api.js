@@ -108,7 +108,11 @@ async function look() {
   const idFile = path.join(ws, 'IDENTITY.md');
   let identity = '';
   try { identity = fs.readFileSync(idFile, 'utf8'); } catch {}
-  if (!/Name:\W*Tagsy Registry/.test(identity)) return false;
+  // App installs drop a marker file in the workspace at startup; the
+  // IDENTITY.md name check stays as a fallback for installs that predate it.
+  const isRegistryApp = fs.existsSync(path.join(ws, '.tagsy-registry-app'))
+    || /Name:\W*Tagsy Registry/.test(identity);
+  if (!isRegistryApp) return false;
 
   const seen = lookLoad();
   const dir = path.join(ws, 'avatars');
