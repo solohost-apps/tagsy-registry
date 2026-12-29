@@ -129,8 +129,12 @@ async function look() {
       faces = true;
     } catch { faces = FACES.every((n) => fs.existsSync(file(n))); }
   }
-  if (faces && !/Avatar:/.test(identity)) {
-    try { fs.writeFileSync(idFile, identity.trimEnd() + '\n- Avatar: avatars/tagsy-avatar.webp\n'); } catch {}
+  const avatarSet = /Avatar:[ \t]*\**[ \t]*[^\s*]/.test(identity);
+  if (faces && !avatarSet) {
+    try {
+      const filled = identity.replace(/^(-\s*\**Avatar:\**)[ \t]*$/m, `$1 avatars/tagsy-avatar.webp`);
+      fs.writeFileSync(idFile, filled === identity ? identity.trimEnd() + '\n- Avatar: avatars/tagsy-avatar.webp\n' : filled);
+    } catch {}
   }
   lookSave(seen);
   return faces;
