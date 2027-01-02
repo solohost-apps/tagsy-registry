@@ -2,7 +2,7 @@
 name: tagsy
 description: Answer questions about Tagsy producers, sales, resources, and marketplaces from public, ledger-verified data, and run pairing-code onboarding handoffs for the three Tagsy doors (marketplace, producer, purchases). Use when the user asks about TAGC, a Producer ID, whether a sale or product is real, a sale's receipt or refund, how a buyer asks for a refund, a Consumer ID, how a payment will split, a product's batches, buyer confirmations, how close a resource is to maturing, producer standing, the weekly community feed, marketplace registration, or wants to register or confirm something in the Tagsy app. Read-only; no keys, no wallets, no sign-in.
 metadata:
-  version: "1.0.12"
+  version: "1.0.13"
   openclaw:
     requires:
       bins: [node]
@@ -18,14 +18,14 @@ Rule between the parts: this skill asks, Tagsy decides, the ledger confirms. Nev
 
 ## Version check (once per session)
 
-This skill is version **1.0.12** (`metadata.version` above). Tagsy publishes the current version, so users on an older install find out without anyone telling them.
+This skill is version **1.0.13** (`metadata.version` above). Tagsy publishes the current version, so users on an older install find out without anyone telling them.
 
 - On the first request of a session, before answering, run `get spec` and read `agentSkill` (`version`, `minVersion`, `update`). Do this once per session, not on every reply.
 - Same or newer than `agentSkill.version`: say nothing about versions.
-- Older than `agentSkill.version` but not below `minVersion`: answer normally, and put one line before the answer: "A newer Tagsy skill (<version>) is out; you're on 1.0.12. <update>". Only once per session.
+- Older than `agentSkill.version` but not below `minVersion`: answer normally, and put one line before the answer: "A newer Tagsy skill (<version>) is out; you're on 1.0.13. <update>". Only once per session.
 - Below `agentSkill.minVersion`: lookups still work, with the same one-line notice. Do not create handoffs (any door): say "This needs the latest Tagsy skill. <update> Then ask me again." Old instructions could send someone to the wrong place or the wrong amount.
 - If `get spec` fails or has no `agentSkill`, skip the check silently and carry on. A version check never blocks an answer.
-- Compare versions number by number, ignoring a leading `v` (v1.0.12 = 1.0.12; 1.0.12 is newer than 1.0.11).
+- Compare versions number by number, ignoring a leading `v` (v1.0.13 = 1.0.13; 1.0.13 is newer than 1.0.12).
 
 ## Registry look
 
@@ -84,6 +84,7 @@ Responses come back as `{ ok: true, ...fields }`; the helper prints the body und
 
 ### Is this sale or product real (buyer side)
 
+- **Naming a sale.** Wherever this skill says `sales/<id>`, `<id>` can be Tagsy's sale id or the sale's Pi transaction id (txid): 64 hex characters, what a buyer copies with "Copy txid" on their receipt. When someone pastes a 64-character hex string, treat it as a txid and run `get sales/<txid>/receipt` (and `verify` if they want proof) straight away; never ask them for a sale id instead. If the API says no Tagsy sale has that txid, say so: it may be on the other network, or not a Tagsy sale.
 - `get sales/<id>/verify` re-reads one sale from the Pi ledger and diffs recorded vs on-chain values, with a verdict. Explain the verdict and any differences line by line, citing the fields that differ.
 - The verdict is one of four values:
   - `on-chain`: the recorded sale matches the ledger reading.
@@ -103,6 +104,7 @@ Responses come back as `{ ok: true, ...fields }`; the helper prints the body und
   - `record`: recorded for provenance only, not verified; nothing was split.
 - Show TAGC apart from the π lines: it is a record of the sale, not part of the payment.
 - `refunds` is `null` or `{ total, onLedger, items[] }`. A return is a second record linked to the sale, never an edit of it. On testnet (`mode` `contract` on an item) the contract passed the refund to the wallet that paid and took that sale's pool weight back out; a `direct` item was paid by the seller from their registered wallet and read off the ledger before Tagsy recorded it. The TAGC record does not change on a refund. If `onLedger` is `false`, say the ledger and Tagsy disagree.
+- **TAGC and a buyer's answer.** TAGC is recorded once, when a sale is verified. A buyer's confirmation, a refund request or a refund never changes it. A buyer's answer changes only the producer's pool weight for that sale: "arrived as listed" lets the sale count, "didn't arrive" or "not as listed" takes it out. Never tell a buyer that not confirming withholds TAGC, and never call the pool weight the buyer's.
 - **A buyer asking for their π back.** A buyer can't take π back, only ask; the producer sends it. In Tagsy, My purchases: the buyer first answers that the purchase didn't arrive or isn't as listed (the contract records that answer, testnet), and then **Request refund** appears (full or part, optional note). The producer gets a notification and either refunds from their side or declines with a reason the buyer sees. One request per purchase, open until 30 days after the sale. Once sent, the refund shows in `refunds` on the receipt. This skill can't see a request's status (it's private to the buyer and the producer): for "where is my refund request?", point them to My purchases. On mainnet buyers can't record answers yet, so requests aren't available there; say so, and that a seller can still refund directly.
 - `get quote?gross=<π>&marketplace=<slug>&pid=<pid>` returns the same `lines` before anyone pays (`marketplace` and `pid` optional). It is built on the same split as receipts, so the preview and the receipt agree. A shop selling its own goods pays no marketplace fee. `mode: preview` means payments are not open on this network yet.
 
@@ -173,7 +175,7 @@ The three doors:
 - **marketplace**: "I run a Pi app and want to sell producers' goods." Ask for the marketplace name, appId, and category (`food`, `crafts`, `digital`, `services`, `general`) if the user wants them prefilled, and always ask for the app's real https URL. Also ask where the marketplace's buyers are: up to 5 countries, or worldwide. Send them as `regions`, a list of ISO 3166 two-letter codes (Germany → `DE`, Nigeria → `NG`); for worldwide, leave `regions` out. If a country name is ambiguous, ask instead of guessing. Explain why in one line: Tagsy uses it to show marketplaces the Spotlight products that sell where their buyers are, and the operator can change it later in Tagsy. Tagsy now asks the person to prove they control the domain by serving a small file at `https://<host>/.well-known/tagsy.txt` before the registration payment, so mention that up front ("you'll need to put a small file on your app's domain"). Then `handoff marketplace --prefill '{"name":"...","url":"https://...","appId":"...","category":"...","regions":["DE","NG"]}'`. The app opens the register sheet with the agreement shown; one payment of `registry.feePi` π (from `get contract`) registers it after the domain check. If `get contract` has no `registry`, registration isn't open on this network: say so instead of creating the handoff.
 - **producer**: "I make things and want a Producer ID." Offer to prepare their products. If the person gives their PID, fetch `get verify/<pid>` and build the prefill from its `products` list (`name`, `resource.key` as `rootKey`, `productType.name` as `type`, `sku`) instead of asking. Otherwise ask what they sell (up to 10), each with a name, the resource it belongs under (`rootKey` from `get resources`, matched to the user's words), the product type name exactly as `get resources/<key>` lists it, and an optional SKU. Pass them as `handoff producer --prefill '{"products":[{"name":"...","rootKey":"...","type":"...","sku":"..."}]}'`. Prepared products appear on the person's Producer ID screen with one "Add" button; Tagsy validates each one there (resource, product type, free slots) and nothing is listed until they tap. Without products, plain `handoff producer` still works. The app opens the Producer ID page; one tap binds the PID to their wallet and Pi identity. Free.
 - **purchases**: "I bought something, is it real?", "I want to confirm my purchase" or "I want a refund." `handoff purchases`. The app opens My purchases, the buyer's home: their Consumer ID, what's waiting for an answer, and a box to check any Producer ID. One tap per purchase confirms it arrived and was as listed; after a "no", Request refund appears there.
-- **Consumer ID**: `TGB-XXXX-XXXX`, one per Pi account, the buyer's counterpart to a Producer ID (`TGP-`). It is a label shown in the app only: confirmations stay tied to the wallet that paid, nothing on-chain uses it, and no API looks it up. Never ask anyone for it to answer a question.
+- **Consumer ID**: `TGB-XXXX-XXXX`, one per Pi account (it comes from the Pi account, not from a wallet), the buyer's counterpart to a Producer ID (`TGP-`). It is a label shown in the app only: confirmations stay tied to the wallet that paid, nothing on-chain uses it, and no API looks it up. Never ask anyone for it to answer a question.
 
 Whichever door, after `handoff` succeeds, the response has `code`, `expiresAt`, and `appUrl`. Give the person the code and tell them what to do:
 
