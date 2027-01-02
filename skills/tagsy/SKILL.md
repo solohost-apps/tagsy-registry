@@ -2,7 +2,7 @@
 name: tagsy
 description: Answer questions about Tagsy producers, sales, resources, and marketplaces from public, ledger-verified data, and run pairing-code onboarding handoffs for the three Tagsy doors (marketplace, producer, purchases). Use when the user asks about TAGC, a Producer ID, whether a sale or product is real, a sale's receipt or refund, how a buyer asks for a refund, a Consumer ID, how a payment will split, a product's batches, buyer confirmations, how close a resource is to maturing, producer standing, the weekly community feed, marketplace registration, or wants to register or confirm something in the Tagsy app. Read-only; no keys, no wallets, no sign-in.
 metadata:
-  version: "1.0.13"
+  version: "1.0.14"
   openclaw:
     requires:
       bins: [node]
@@ -18,14 +18,14 @@ Rule between the parts: this skill asks, Tagsy decides, the ledger confirms. Nev
 
 ## Version check (once per session)
 
-This skill is version **1.0.13** (`metadata.version` above). Tagsy publishes the current version, so users on an older install find out without anyone telling them.
+This skill is version **1.0.14** (`metadata.version` above). Tagsy publishes the current version, so users on an older install find out without anyone telling them.
 
 - On the first request of a session, before answering, run `get spec` and read `agentSkill` (`version`, `minVersion`, `update`). Do this once per session, not on every reply.
 - Same or newer than `agentSkill.version`: say nothing about versions.
-- Older than `agentSkill.version` but not below `minVersion`: answer normally, and put one line before the answer: "A newer Tagsy skill (<version>) is out; you're on 1.0.13. <update>". Only once per session.
+- Older than `agentSkill.version` but not below `minVersion`: answer normally, and put one line before the answer: "A newer Tagsy skill (<version>) is out; you're on 1.0.14. <update>". Only once per session.
 - Below `agentSkill.minVersion`: lookups still work, with the same one-line notice. Do not create handoffs (any door): say "This needs the latest Tagsy skill. <update> Then ask me again." Old instructions could send someone to the wrong place or the wrong amount.
 - If `get spec` fails or has no `agentSkill`, skip the check silently and carry on. A version check never blocks an answer.
-- Compare versions number by number, ignoring a leading `v` (v1.0.13 = 1.0.13; 1.0.13 is newer than 1.0.12).
+- Compare versions number by number, ignoring a leading `v` (v1.0.14 = 1.0.14; 1.0.14 is newer than 1.0.13).
 
 ## Registry look
 
@@ -104,8 +104,9 @@ Responses come back as `{ ok: true, ...fields }`; the helper prints the body und
   - `record`: recorded for provenance only, not verified; nothing was split.
 - Show TAGC apart from the π lines: it is a record of the sale, not part of the payment.
 - `refunds` is `null` or `{ total, onLedger, items[] }`. A return is a second record linked to the sale, never an edit of it. On testnet (`mode` `contract` on an item) the contract passed the refund to the wallet that paid and took that sale's pool weight back out; a `direct` item was paid by the seller from their registered wallet and read off the ledger before Tagsy recorded it. The TAGC record does not change on a refund. If `onLedger` is `false`, say the ledger and Tagsy disagree.
-- **TAGC and a buyer's answer.** TAGC is recorded once, when a sale is verified. A buyer's confirmation, a refund request or a refund never changes it. A buyer's answer changes only the producer's pool weight for that sale: "arrived as listed" lets the sale count, "didn't arrive" or "not as listed" takes it out. Never tell a buyer that not confirming withholds TAGC, and never call the pool weight the buyer's.
-- **A buyer asking for their π back.** A buyer can't take π back, only ask; the producer sends it. In Tagsy, My purchases: the buyer first answers that the purchase didn't arrive or isn't as listed (the contract records that answer, testnet), and then **Request refund** appears (full or part, optional note). The producer gets a notification and either refunds from their side or declines with a reason the buyer sees. One request per purchase, open until 30 days after the sale. Once sent, the refund shows in `refunds` on the receipt. This skill can't see a request's status (it's private to the buyer and the producer): for "where is my refund request?", point them to My purchases. On mainnet buyers can't record answers yet, so requests aren't available there; say so, and that a seller can still refund directly.
+- **Did the buyer receive this sale?** For one sale, read `confirmation` on `get sales/<id>/receipt` (also on `verify`): `null` means the buyer hasn't answered yet; otherwise `received`, `asListed`, `at`, and `own`. If `own` is true, say it was the producer's own purchase: the answer is recorded on the sale and on the ledger, but left out of the producer's public counts. Never answer a question about one sale from `pids/<pid>/confirms`: those are per-producer totals and exclude own purchases. Never say "there is no record" when `confirmation` is present. `refundRequest` (or `null`) gives that sale's refund request: `amount`, `status` (`open`, `refunded`, `declined`, `lapsed`), `at`.
+- **TAGC and a buyer's answer.** TAGC is recorded once, when a sale is verified. Report the number only; never list conditions or reasons for it. A buyer's confirmation, a refund request or a refund never changes it. A buyer's answer changes only the producer's pool weight for that sale: "arrived as listed" lets the sale count, "didn't arrive" or "not as listed" takes it out. Never tell a buyer that not confirming withholds TAGC, and never call the pool weight the buyer's.
+- **A buyer asking for their π back.** A buyer can't take π back, only ask; the producer sends it. In Tagsy, My purchases: the buyer first answers that the purchase didn't arrive or isn't as listed (the contract records that answer, testnet), and then **Request refund** appears (full or part, optional note). The producer gets a notification and either refunds from their side or declines with a reason the buyer sees. One request per purchase, open until 30 days after the sale. Once sent, the refund shows in `refunds` on the receipt. A sale's receipt shows its request status (`refundRequest`), never who asked. For "where is my refund request?" with a txid or sale id, read it there; without one, point them to My purchases. On mainnet buyers can't record answers yet, so requests aren't available there; say so, and that a seller can still refund directly.
 - `get quote?gross=<π>&marketplace=<slug>&pid=<pid>` returns the same `lines` before anyone pays (`marketplace` and `pid` optional). It is built on the same split as receipts, so the preview and the receipt agree. A shop selling its own goods pays no marketplace fee. `mode: preview` means payments are not open on this network yet.
 
 ### What buyers of each batch said
